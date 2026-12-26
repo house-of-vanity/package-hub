@@ -65,7 +65,9 @@ pub fn artifact_labels(name: &str) -> (String, String, String) {
         "freebsd"
     } else if format == "pkg.tar.zst" {
         "arch"
-    } else if n.contains("linux") || matches!(format, "deb" | "rpm" | "appimage") {
+    } else if format == "deb" {
+        "debian"
+    } else if n.contains("linux") || matches!(format, "rpm" | "appimage") {
         "linux"
     } else {
         "other"
@@ -82,4 +84,20 @@ pub fn artifact_labels(name: &str) -> (String, String, String) {
         "unspecified"
     };
     (format.into(), platform.into(), arch.into())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn native_package_platforms_are_distinct() {
+        assert_eq!(artifact_labels("tsunagi-gui_2.0.1_amd64.deb").1, "debian");
+        assert_eq!(
+            artifact_labels("tsunagi-linux-x86_64-2.0.1.tar.gz").1,
+            "linux"
+        );
+        assert_eq!(
+            artifact_labels("tsunagi-2.0.1-1-x86_64.pkg.tar.zst").1,
+            "arch"
+        );
+    }
 }

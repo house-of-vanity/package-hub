@@ -55,6 +55,15 @@
         "format": "pkg.tar.zst",
         "platform": "arch",
         "architecture": "x64"
+      },
+      {
+        "size": 14323467,
+        "architecture": "x64",
+        "platform": "debian",
+        "name": "tsunagi-gui_2.0.1_amd64.deb",
+        "format": "deb",
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/1111111111111111111111111111111111111111111111111111111111111111/tsunagi-gui_2.0.1_amd64.deb"
       }
     ]
   },

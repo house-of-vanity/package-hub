@@ -93,6 +93,22 @@ pub struct InstallMethod {
     pub prerelease_only: bool,
 }
 impl InstallMethod {
+    pub fn canonical(&self) -> Self {
+        let mut method = self.clone();
+        if method.platform == "linux"
+            && (method
+                .format
+                .as_deref()
+                .is_some_and(|f| f.eq_ignore_ascii_case("deb"))
+                || method
+                    .asset_pattern
+                    .as_deref()
+                    .is_some_and(|p| p.ends_with("\\.deb$")))
+        {
+            method.platform = "debian".into();
+        }
+        method
+    }
     fn validate(&self) -> Result<()> {
         ensure!(
             !self.prerelease_only || self.include_prereleases,
@@ -101,7 +117,7 @@ impl InstallMethod {
         ensure!(
             matches!(
                 self.platform.as_str(),
-                "windows" | "macos" | "linux" | "arch" | "freebsd" | "android" | "other"
+                "windows" | "macos" | "linux" | "debian" | "arch" | "freebsd" | "android" | "other"
             ),
             "unknown install method platform"
         );

@@ -51,7 +51,7 @@ fn release_install_methods(
         {
             continue;
         }
-        let mut method = configured.clone();
+        let mut method = configured.canonical();
         if let Some(command) = method.install_command.as_ref() {
             if command.contains("{asset}") {
                 let [asset] = candidates.as_slice() else {
@@ -109,6 +109,14 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
             continue;
         }
         r.artifacts.retain(|a| source.matches(&a.name));
+        for artifact in &mut r.artifacts {
+            if artifact.format == "deb" {
+                artifact.platform = "debian".into();
+            }
+            if artifact.format == "pkg.tar.zst" {
+                artifact.platform = "arch".into();
+            }
+        }
         if r.artifacts.is_empty() {
             continue;
         }
@@ -141,7 +149,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
 async fn catalog(State(hub): State<Hub>) -> Json<Value> {
     let releases = public_releases(&hub).await;
     let sync = hub.sync.read().await;
-    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).collect::<Vec<_>>()})).collect();
+    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
     Json(json!({"instance":{
         "version":env!("CARGO_PKG_VERSION"),
         "source_count":hub.cfg.sources.len(),

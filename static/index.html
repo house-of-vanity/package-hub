@@ -114,7 +114,7 @@ function relation(p,visible){const all=deps(p);if(!all.length)return null;const 
 const installOS=new Map();
 function os(v){const n=norm(v);return n==='darwin'?'macos':n||'other';}
 function hostOS(){const s=norm((navigator.userAgentData?.platform||navigator.platform||'')+' '+navigator.userAgent);if(s.includes('android'))return'android';if(/iphone|ipad|ipod/.test(s))return'ios';if(/windows|win32|win64/.test(s))return'windows';if(/mac|darwin/.test(s))return'macos';if(s.includes('freebsd'))return'freebsd';if(s.includes('linux'))return'linux';return'';}
-function osMatch(platform,wanted){const p=os(platform);return !wanted||p===wanted||(wanted==='linux'&&(p==='arch'||p==='debian'));}
+function osMatch(platform,wanted){return !wanted||os(platform)===os(wanted);}
 function sourceSetupFallback(){const source=url(instance.winget_source_url);if(!source)return null;return {platform:'windows',label:'WinGet',source_url:source,setup_lines:["winget source add --name hexor-hub --arg '"+source.replace(/'/g,"''")+"' --type Microsoft.Rest"]};}
 function methodList(obj){return (Array.isArray(obj?.install_methods)?obj.install_methods:[]).filter(m=>m&&typeof m.label==='string'&&m.label.trim()&&(text(m.install_command).trim()||Array.isArray(m.setup_lines)&&m.setup_lines.length||url(m.source_url)));}
 function releaseMethods(r,entry){let methods=methodList(r);if(!Array.isArray(r.install_methods)&&norm(instance.status)==='preview'&&r.winget_identifier&&entry.files.some(a=>os(a.platform)==='windows')){
@@ -143,7 +143,7 @@ function refreshSourceSetup(){const detail=$('winget-setup'),content=$('source-s
  const panel=node('div','source-panel'),opts=[...unique].map(([value,m])=>({value,platform:methodPlatform(m),name:counts.get(methodPlatform(m))>1?m.label:''}));
  const bar=tabs(opts,selected,'Repository source',panel,k=>{setupSelection=k;panel.replaceChildren(installOption(unique.get(k),true));});content.append(bar,panel);}
 function choices(content,item,entry){const r=entry.release,methods=releaseMethods(r,entry),available=[...new Set([...entry.files.map(artifactPlatform),...methods.map(methodPlatform)])].sort((a,b)=>label(a).localeCompare(label(b)));
- const explicit=E.platform.value?os(E.platform.value):'',remembered=installOS.get(item.repo),host=hostOS();let active=explicit||((remembered!==undefined&&(remembered===''||available.includes(remembered)))?remembered:(available.includes(host)?host:(host==='linux'&&available.includes('arch')?'arch':host==='linux'&&available.includes('debian')?'debian':available[0]||'')));
+ const explicit=E.platform.value?os(E.platform.value):'',remembered=installOS.get(item.repo),host=hostOS();let active=explicit||((remembered!==undefined&&(remembered===''||available.includes(remembered)))?remembered:(available.includes(host)?host:(host==='linux'&&available.length>1?'':available[0]||'')));
  if(active&&!available.includes(active))active=available.find(p=>osMatch(p,active))||available[0]||'';
  const panel=node('div','install-layout'),opts=available.map(p=>({value:p,platform:p}));if(available.length>1)opts.push({value:'',name:'All'});
  function draw(p){installOS.set(item.repo,p);panel.replaceChildren();const matched=methods.filter(m=>osMatch(methodPlatform(m),p)),files=entry.files.filter(a=>osMatch(artifactPlatform(a),p));const instructions=node('div','instructions-pane'),filePane=node('div','files-pane');

@@ -58,7 +58,31 @@
           "source_url": "https://fdroid.hexor.cy/"
         },
         {
-          "platform": "linux",
+          "platform": "debian",
+          "label": "APT · Ubuntu 26.04 (resolute) · agent",
+          "setup_lines": [
+            "curl -fsSLo hexor-apt.asc https://repo.hexor.cy/repos/hexor-apt/public.key",
+            "printf '%s\\n' '70fc0a94d1b733020a0d6c819041ddbdf62ee90d2195570962b64f544d3f8dc0  hexor-apt.asc' | sha256sum -c - && sudo install -Dm0644 hexor-apt.asc /etc/apt/keyrings/hexor-apt.asc",
+            "printf '%s\\n' 'deb [signed-by=/etc/apt/keyrings/hexor-apt.asc] https://repo.hexor.cy/repos/hexor-apt resolute main' | sudo tee /etc/apt/sources.list.d/hexor-apt.list >/dev/null",
+            "sudo apt update"
+          ],
+          "install_command": "sudo apt install tsunagi",
+          "source_url": "https://repo.hexor.cy/repos/hexor-apt"
+        },
+        {
+          "platform": "debian",
+          "label": "APT · Ubuntu 26.04 (resolute) · GUI, amd64",
+          "setup_lines": [
+            "curl -fsSLo hexor-apt.asc https://repo.hexor.cy/repos/hexor-apt/public.key",
+            "printf '%s\\n' '70fc0a94d1b733020a0d6c819041ddbdf62ee90d2195570962b64f544d3f8dc0  hexor-apt.asc' | sha256sum -c - && sudo install -Dm0644 hexor-apt.asc /etc/apt/keyrings/hexor-apt.asc",
+            "printf '%s\\n' 'deb [signed-by=/etc/apt/keyrings/hexor-apt.asc] https://repo.hexor.cy/repos/hexor-apt resolute main' | sudo tee /etc/apt/sources.list.d/hexor-apt.list >/dev/null",
+            "sudo apt update"
+          ],
+          "install_command": "sudo apt install tsunagi-gui",
+          "source_url": "https://repo.hexor.cy/repos/hexor-apt"
+        },
+        {
+          "platform": "debian",
           "label": "Debian / Ubuntu · local DEB",
           "asset_pattern": "^tsunagi-gui_.*_amd64\\.deb$",
           "format": "deb",
