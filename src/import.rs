@@ -1,5 +1,5 @@
 use crate::{
-    config::{Config, Source, safe_tag},
+    config::{Config, Source, parse_version, safe_tag},
     model::{Artifact, Release, artifact_labels},
     store::Store,
 };
@@ -32,6 +32,7 @@ pub struct Hub {
     hydrated: Arc<AtomicBool>,
     gate: Arc<Mutex<()>>,
     pub sync: Arc<RwLock<SyncState>>,
+    pub containers: Arc<RwLock<Vec<crate::containers::ContainerInfo>>>,
 }
 #[derive(Clone, Default)]
 pub struct SyncState {
@@ -120,7 +121,7 @@ fn version(r: &ForgeRelease) -> Option<semver::Version> {
     if r.draft || !safe_tag(&r.tag_name) {
         return None;
     }
-    semver::Version::parse(r.tag_name.strip_prefix('v')?).ok()
+    parse_version(r.tag_name.strip_prefix('v')?)
 }
 fn selected_releases(mut releases: Vec<ForgeRelease>, history: bool) -> Vec<ForgeRelease> {
     releases.retain(|r| version(r).is_some());
@@ -159,8 +160,14 @@ impl Hub {
         let write_token = std::env::var("OPENARTIFACT_TOKEN")
             .ok()
             .filter(|s| !s.is_empty());
+        let containers = cfg
+            .containers
+            .iter()
+            .map(crate::containers::ContainerInfo::initial)
+            .collect();
         Ok(Self {
             cfg: Arc::new(cfg),
+            containers: Arc::new(RwLock::new(containers)),
             db,
             client,
             storage,
@@ -200,7 +207,7 @@ impl Hub {
         req
     }
     async fn get_release(&self, source: &Source, tag: &str) -> Result<ForgeRelease> {
-        ensure!(safe_tag(tag), "invalid release tag");
+        ensure!(source.permits_tag(tag), "invalid or disallowed release tag");
         let base = self.api_base(source)?;
         let url = url_segments(base.as_str(), &["tags", tag])?;
         let res = self
@@ -247,6 +254,7 @@ impl Hub {
                 break;
             }
         }
+        releases.retain(|r| source.permits_tag(&r.tag_name));
         Ok(selected_releases(releases, source.import_history))
     }
     async fn download(
@@ -391,6 +399,44 @@ impl Hub {
                 "existing immutable object mismatch"
             );
         }
+        let native_pacman_verified = if !release.prerelease
+            && source
+                .pacman_publish
+                .as_ref()
+                .is_some_and(|p| p.matches(&release.tag_name, &asset.name))
+        {
+            let mut native = Url::parse(&self.cfg.storage.base_url)?;
+            let arch = &source
+                .pacman_publish
+                .as_ref()
+                .context("native config")?
+                .architecture;
+            native.set_path(&format!("/repos/hexor-pacman/os/{arch}/{}", asset.name));
+            let existing = self.storage.get(native.clone()).send().await?;
+            let response = if existing.status() == StatusCode::NOT_FOUND {
+                let stream = ReaderStream::new(tokio::fs::File::open(file.path()).await?);
+                self.storage
+                    .put(native.clone())
+                    .bearer_auth(token)
+                    .header(header::CONTENT_TYPE, "application/octet-stream")
+                    .header(header::CONTENT_LENGTH, size)
+                    .body(reqwest::Body::wrap_stream(stream))
+                    .send()
+                    .await?
+                    .error_for_status()?;
+                self.storage.get(native).send().await?.error_for_status()?
+            } else {
+                existing.error_for_status()?
+            };
+            let (remote_size, remote_digest) = read_digest(response, None, size).await?;
+            ensure!(
+                remote_size == size && remote_digest == digest,
+                "native Pacman package checksum conflict"
+            );
+            true
+        } else {
+            false
+        };
         let (format, platform, architecture) = artifact_labels(&asset.name);
         Ok(Artifact {
             name: asset.name.clone(),
@@ -401,10 +447,14 @@ impl Hub {
             platform,
             architecture,
             asset_id: Some(asset.id),
+            native_pacman_verified,
         })
     }
     async fn import(&self, source: &Source, release: ForgeRelease) -> Result<bool> {
-        ensure!(version(&release).is_some(), "invalid release");
+        ensure!(
+            version(&release).is_some() && source.permits_tag(&release.tag_name),
+            "invalid or disallowed release"
+        );
         let assets: Vec<_> = release
             .assets
             .iter()
@@ -428,6 +478,12 @@ impl Hub {
                     a.asset_id == Some(asset.id)
                         && a.name == asset.name
                         && a.size == asset.size
+                        && (release.prerelease
+                            || !source
+                                .pacman_publish
+                                .as_ref()
+                                .is_some_and(|p| p.matches(&release.tag_name, &asset.name))
+                            || a.native_pacman_verified)
                         && asset.digest.as_deref().is_none_or(|d| {
                             d.strip_prefix("sha256:")
                                 .is_some_and(|d| a.sha256.eq_ignore_ascii_case(d))
@@ -472,7 +528,11 @@ impl Hub {
                     .into()
             }),
             tag: release.tag_name.clone(),
-            version: semver.to_string(),
+            version: release
+                .tag_name
+                .strip_prefix('v')
+                .context("tag prefix")?
+                .to_owned(),
             prerelease,
             published_at: release.published_at,
             source_url: url_segments(&source.home(), &["releases", "tag", &release.tag_name])?
@@ -767,6 +827,95 @@ mod tests {
             crate::remote::load(&hub.cfg, &hub.storage).await.unwrap()[0].artifacts[0].sha256,
             good_digest
         );
+        let native_source:Source=serde_json::from_value(serde_json::json!({
+            "repository":"Furumi-stack/furumi-tui","asset_patterns":["^furumi-.*\\.pkg\\.tar\\.zst$"],
+            "pacman_publish":{"package":"furumi","architecture":"x86_64"}
+        })).unwrap();
+        let native = native_source.pacman_publish.as_ref().unwrap();
+        assert!(native.matches("v0.7.1", "furumi-0.7.1-1-x86_64.pkg.tar.zst"));
+        assert!(!native.matches("v0.7.1", "other-0.7.1-1-x86_64.pkg.tar.zst"));
+        assert!(!native.matches("v0.7.1", "furumi-0.7.0-1-x86_64.pkg.tar.zst"));
+        assert!(!native.matches("v0.7.1-rc1", "furumi-0.7.1rc1-1-x86_64.pkg.tar.zst"));
+        let native_release = r("v0.7.1", false);
+        let native_asset = ForgeAsset {
+            id: 2,
+            name: "furumi-0.7.1-1-x86_64.pkg.tar.zst".into(),
+            size: 3,
+            browser_download_url: "".into(),
+            digest: Some(format!("sha256:{good_digest}")),
+            state: Some("uploaded".into()),
+        };
+        let url = format!("{base}/download");
+        let mirrored = hub
+            .store_response(
+                &native_source,
+                &native_release,
+                &native_asset,
+                hub.client.get(&url).send().await.unwrap(),
+                "scoped-token",
+            )
+            .await
+            .unwrap();
+        assert!(mirrored.native_pacman_verified);
+        let native_path = "repos/hexor-pacman/os/x86_64/furumi-0.7.1-1-x86_64.pkg.tar.zst";
+        assert_eq!(objects.lock().await.get(native_path).unwrap(), b"abc");
+        hub.store_response(
+            &native_source,
+            &native_release,
+            &native_asset,
+            hub.client.get(&url).send().await.unwrap(),
+            "scoped-token",
+        )
+        .await
+        .unwrap();
+        objects
+            .lock()
+            .await
+            .insert(native_path.into(), b"bad".to_vec());
+        assert!(
+            hub.store_response(
+                &native_source,
+                &native_release,
+                &native_asset,
+                hub.client.get(&url).send().await.unwrap(),
+                "scoped-token"
+            )
+            .await
+            .is_err()
+        );
         server.abort();
+    }
+
+    #[test]
+    fn furumi_gitea_two_component_tag_is_selected_without_old_signer_release() {
+        let source: Source = serde_json::from_value(serde_json::json!({
+            "repository":"Furumi/furumi_android",
+            "forge":"gitea",
+            "api_base_url":"https://gt.hexor.cy/api/v1",
+            "min_version":"1.4",
+            "asset_patterns":["^furumi-android-[0-9]+\\.[0-9]+\\.apk$"]
+        }))
+        .unwrap();
+        let release:ForgeRelease=serde_json::from_value(serde_json::json!({
+            "tag_name":"v1.4","draft":false,"prerelease":false,
+            "published_at":"2026-11-24T00:00:00Z",
+            "assets":[{"id":123,"name":"furumi-android-1.4.apk","size":1024,"browser_download_url":"https://gt.hexor.cy/Furumi/furumi_android/releases/download/v1.4/furumi-android-1.4.apk"}]
+        })).unwrap();
+        let mut releases = vec![
+            release,
+            r("v1.3", false),
+            r("v1.4-rc1", true),
+            r("v../1.4", false),
+        ];
+        releases.retain(|r| source.permits_tag(&r.tag_name));
+        let selected = selected_releases(releases, false);
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].tag_name, "v1.4");
+        assert_eq!(version(&selected[0]).unwrap().to_string(), "1.4.0");
+        assert!(source.matches(&selected[0].assets[0].name));
+        assert!(source_download_url(&source, "v1.4", &selected[0].assets[0]).is_ok());
+        for tag in ["v01.4", "v1", "v1.4/../../x", "v1.4%2fx", "v1..4", "1.4"] {
+            assert!(!safe_tag(tag));
+        }
     }
 }

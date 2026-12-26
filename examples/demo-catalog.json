@@ -180,5 +180,69 @@
         "architecture": "x64"
       }
     ]
+  },
+  {
+    "repository": "Furumi/furumi_android",
+    "name": "Furumi Android",
+    "tag": "v1.4",
+    "version": "1.4",
+    "prerelease": false,
+    "published_at": "2026-11-24T16:22:00Z",
+    "source_url": "https://gt.hexor.cy/Furumi/furumi_android/releases/tag/v1.4",
+    "winget_identifier": null,
+    "depends_on": [],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "furumi-android-1.4.apk",
+        "url": "https://repo.example.invalid/raw/package-hub/furumi/furumi_android/v1.4/2222222222222222222222222222222222222222222222222222222222222222/furumi-android-1.4.apk",
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "size": 12834832,
+        "format": "apk",
+        "platform": "android",
+        "architecture": "arm64"
+      }
+    ]
+  },
+  {
+    "repository": "Furumi-stack/furumi-tui",
+    "name": "Furumi TUI",
+    "tag": "v0.7.0",
+    "version": "0.7.0",
+    "prerelease": false,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/Furumi-stack/furumi-tui/releases/tag/v0.7.0",
+    "winget_identifier": null,
+    "depends_on": [],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "furumi-linux-x86_64-0.7.0.tar.gz",
+        "url": "https://repo.example.invalid/raw/package-hub/furumi-stack/furumi-tui/v0.7.0/2323232323232323232323232323232323232323232323232323232323232323/furumi-linux-x86_64-0.7.0.tar.gz",
+        "sha256": "2323232323232323232323232323232323232323232323232323232323232323",
+        "size": 6523212,
+        "format": "tar.gz",
+        "platform": "linux",
+        "architecture": "x64"
+      },
+      {
+        "name": "furumi-macos-aarch64-0.7.0.tar.gz",
+        "url": "https://repo.example.invalid/raw/package-hub/furumi-stack/furumi-tui/v0.7.0/2424242424242424242424242424242424242424242424242424242424242424/furumi-macos-aarch64-0.7.0.tar.gz",
+        "sha256": "2424242424242424242424242424242424242424242424242424242424242424",
+        "size": 6832321,
+        "format": "tar.gz",
+        "platform": "macos",
+        "architecture": "arm64"
+      },
+      {
+        "name": "furumi-windows-x86_64-0.7.0.zip",
+        "url": "https://repo.example.invalid/raw/package-hub/furumi-stack/furumi-tui/v0.7.0/2525252525252525252525252525252525252525252525252525252525252525/furumi-windows-x86_64-0.7.0.zip",
+        "sha256": "2525252525252525252525252525252525252525252525252525252525252525",
+        "size": 6521232,
+        "format": "zip",
+        "platform": "windows",
+        "architecture": "x64"
+      }
+    ]
   }
 ]

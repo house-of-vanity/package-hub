@@ -21,7 +21,18 @@ pub struct Config {
     pub storage: Storage,
     #[serde(default)]
     pub sources: Vec<Source>,
+    #[serde(default)]
+    pub containers: Vec<ContainerConfig>,
     pub oidc: Oidc,
+}
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContainerConfig {
+    pub image: String,
+    pub name: String,
+    pub source_url: String,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
 }
 fn listen_default() -> String {
     "0.0.0.0:8080".into()
@@ -61,6 +72,8 @@ pub struct Source {
     pub depends_on: Vec<String>,
     #[serde(default)]
     pub import_history: bool,
+    #[serde(default)]
+    pub min_version: Option<String>,
     pub asset_patterns: Vec<String>,
     // Extra literal names may be used to require all target formats before publishing.
     #[serde(default)]
@@ -69,6 +82,35 @@ pub struct Source {
     pub winget: Option<Winget>,
     #[serde(default)]
     pub install_methods: Vec<InstallMethod>,
+    #[serde(default)]
+    pub pacman_publish: Option<PacmanPublish>,
+}
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PacmanPublish {
+    pub package: String,
+    pub architecture: String,
+}
+impl PacmanPublish {
+    pub fn matches(&self, tag: &str, filename: &str) -> bool {
+        let Some(v) = tag.strip_prefix('v') else {
+            return false;
+        };
+        if !parse_version(v).is_some_and(|ver| ver.pre.is_empty()) {
+            return false;
+        }
+        let prefix = format!("{}-{}-", self.package, v);
+        let suffix = format!("-{}.pkg.tar.zst", self.architecture);
+        filename
+            .strip_prefix(&prefix)
+            .and_then(|s| s.strip_suffix(&suffix))
+            .is_some_and(|rel| {
+                !rel.is_empty()
+                    && rel
+                        .split('.')
+                        .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            })
+    }
 }
 /// Display-only instructions for an existing, explicitly configured native feed.
 /// These are not inferred from an archive name and never mutate any repository.
@@ -226,10 +268,21 @@ pub fn valid_repository(s: &str) -> bool {
     let parts: Vec<_> = s.split('/').collect();
     parts.len() == 2 && parts.iter().all(|p| safe_segment(p))
 }
+pub fn parse_version(s: &str) -> Option<semver::Version> {
+    if let Ok(version) = semver::Version::parse(s) {
+        return Some(version);
+    }
+    let split = s.find(['-', '+']).unwrap_or(s.len());
+    let (core, suffix) = s.split_at(split);
+    if core.split('.').count() != 2 {
+        return None;
+    }
+    semver::Version::parse(&format!("{core}.0{suffix}")).ok()
+}
 pub fn safe_tag(s: &str) -> bool {
     safe_segment(s)
         && s.strip_prefix('v')
-            .is_some_and(|v| semver::Version::parse(v).is_ok())
+            .is_some_and(|v| parse_version(v).is_some())
 }
 pub fn valid_url(s: &str, allow_http_loopback: bool) -> Result<Url> {
     let url = Url::parse(s).context("invalid URL")?;
@@ -284,7 +337,14 @@ impl Config {
         ensure!(!self.oidc.audience.is_empty(), "empty OIDC audience");
         let mut repos = HashSet::new();
         let mut ids = HashSet::new();
+        let mut native_packages = HashSet::new();
         for source in &self.sources {
+            if let Some(min) = &source.min_version {
+                ensure!(
+                    parse_version(min).is_some(),
+                    "invalid minimum release version"
+                );
+            }
             ensure!(valid_repository(&source.repository), "invalid repository");
             ensure!(
                 repos.insert(source.repository.to_ascii_lowercase()),
@@ -324,6 +384,31 @@ impl Config {
             {
                 check_pattern(pattern)?;
             }
+            if let Some(native) = &source.pacman_publish {
+                ensure!(
+                    native.package.len() <= 128
+                        && native
+                            .package
+                            .bytes()
+                            .next()
+                            .is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+                        && native.package.bytes().all(|b| b.is_ascii_lowercase()
+                            || b.is_ascii_digit()
+                            || b"._+-".contains(&b)),
+                    "invalid native Pacman package name"
+                );
+                ensure!(
+                    matches!(
+                        native.architecture.as_str(),
+                        "x86_64" | "aarch64" | "armv7h"
+                    ),
+                    "unsupported native Pacman architecture"
+                );
+                ensure!(
+                    native_packages.insert((&native.package, &native.architecture)),
+                    "duplicate native package publisher"
+                );
+            }
             for method in &source.install_methods {
                 method.validate()?;
             }
@@ -361,6 +446,23 @@ impl Config {
                 check_pattern(&w.installer_pattern)?;
             }
         }
+        let mut images = HashSet::new();
+        for container in &self.containers {
+            ensure!(
+                valid_repository(&container.image)
+                    && container.image == container.image.to_ascii_lowercase(),
+                "invalid Docker Hub image"
+            );
+            ensure!(
+                images.insert(&container.image),
+                "duplicate Docker Hub image"
+            );
+            valid_url(&container.source_url, false)?;
+            ensure!(
+                container.depends_on.iter().all(|r| valid_repository(r)),
+                "invalid container dependency"
+            );
+        }
         for trust in &self.oidc.trusted {
             ensure!(
                 self.sources
@@ -388,6 +490,18 @@ impl Config {
     }
 }
 impl Source {
+    pub fn permits_tag(&self, tag: &str) -> bool {
+        safe_tag(tag)
+            && tag
+                .strip_prefix('v')
+                .and_then(parse_version)
+                .is_some_and(|v| {
+                    self.min_version
+                        .as_deref()
+                        .and_then(parse_version)
+                        .is_none_or(|min| v >= min)
+                })
+    }
     pub fn matches(&self, asset: &str) -> bool {
         safe_segment(asset)
             && self

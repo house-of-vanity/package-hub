@@ -244,6 +244,7 @@ mod tests {
                 platform: "windows".into(),
                 architecture: "x64".into(),
                 asset_id: Some(1),
+                native_pacman_verified: false,
             }],
         };
         let client = Client::new();

@@ -94,9 +94,7 @@ async fn packages(hub: &Hub) -> BTreeMap<String, (Winget, Vec<Release>)> {
     }
     for (_, versions) in items.values_mut() {
         versions.sort_by(|a, b| {
-            semver::Version::parse(&b.version)
-                .ok()
-                .cmp(&semver::Version::parse(&a.version).ok())
+            crate::config::parse_version(&b.version).cmp(&crate::config::parse_version(&a.version))
         });
     }
     items

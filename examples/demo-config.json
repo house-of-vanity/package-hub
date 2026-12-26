@@ -156,9 +156,44 @@
       "depends_on": [
         "buddy-kit/buddy"
       ]
+    },
+    {
+      "repository": "Furumi/furumi_android",
+      "name": "Furumi Android",
+      "forge": "gitea",
+      "api_base_url": "https://gt.hexor.cy/api/v1",
+      "min_version": "1.4",
+      "asset_patterns": [
+        "^furumi-android-1\\.4\\.apk$"
+      ],
+      "install_methods": [
+        {
+          "platform": "android",
+          "label": "F-Droid · stable",
+          "setup_lines": [
+            "Add the repository using the QR code on the linked catalog."
+          ],
+          "source_url": "https://fdroid.hexor.cy/"
+        }
+      ]
+    },
+    {
+      "repository": "Furumi-stack/furumi-tui",
+      "name": "Furumi TUI",
+      "asset_patterns": [
+        "^furumi-.*$"
+      ]
     }
   ],
   "oidc": {
     "audience": "http://127.0.0.1:8787"
-  }
+  },
+  "containers": [
+    {
+      "image": "ultradesu/furumusic",
+      "name": "Furumusic Server",
+      "source_url": "https://hub.docker.com/r/ultradesu/furumusic",
+      "depends_on": []
+    }
+  ]
 }

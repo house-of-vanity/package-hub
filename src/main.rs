@@ -1,4 +1,5 @@
 mod config;
+mod containers;
 mod import;
 mod model;
 mod oidc;
@@ -26,6 +27,12 @@ fn release_install_methods(
 ) -> Vec<config::InstallMethod> {
     let mut methods = Vec::new();
     for configured in &source.install_methods {
+        if configured.platform == "arch"
+            && source.pacman_publish.is_some()
+            && !r.artifacts.iter().any(|a| a.native_pacman_verified)
+        {
+            continue;
+        }
         if (r.prerelease && !configured.include_prereleases)
             || (!r.prerelease && configured.prerelease_only)
         {
@@ -105,7 +112,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
             continue;
         };
         // Config is authoritative for visibility. Protect against stale cache or removed policies.
-        if remote::validate_release(&hub.cfg, &r).is_err() {
+        if remote::validate_release(&hub.cfg, &r).is_err() || !source.permits_tag(&r.tag) {
             continue;
         }
         r.artifacts.retain(|a| source.matches(&a.name));
@@ -138,18 +145,17 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
         output.push(r);
     }
     output.sort_by(|a, b| {
-        a.repository.cmp(&b.repository).then_with(|| {
-            semver::Version::parse(&b.version)
-                .ok()
-                .cmp(&semver::Version::parse(&a.version).ok())
-        })
+        a.repository
+            .cmp(&b.repository)
+            .then_with(|| config::parse_version(&b.version).cmp(&config::parse_version(&a.version)))
     });
     output
 }
 async fn catalog(State(hub): State<Hub>) -> Json<Value> {
     let releases = public_releases(&hub).await;
     let sync = hub.sync.read().await;
-    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
+    let containers = hub.containers.read().await.clone();
+    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| !(m.platform=="arch" && s.pacman_publish.is_some())).filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
     Json(json!({"instance":{
         "version":env!("CARGO_PKG_VERSION"),
         "source_count":hub.cfg.sources.len(),
@@ -158,7 +164,7 @@ async fn catalog(State(hub): State<Hub>) -> Json<Value> {
         "last_successful_sync":sync.last_successful_sync,
         "status":sync.status,
         "winget_source_url":format!("{}/winget",hub.cfg.public_base_url.trim_end_matches('/'))
-    },"projects":projects,"releases":releases}))
+    },"projects":projects,"releases":releases,"containers":containers}))
 }
 async fn home() -> Html<&'static str> {
     Html(include_str!("../static/index.html"))
@@ -249,13 +255,55 @@ async fn main() -> Result<()> {
             listener.local_addr()?.ip().is_loopback(),
             "demo catalog can only be served on loopback"
         );
-        let sample: Vec<Release> = serde_json::from_slice(&tokio::fs::read(path).await?)?;
+        let sample: Vec<Release> = serde_json::from_slice(&tokio::fs::read(&path).await?)?;
         for release in &sample {
             remote::validate_release(&hub.cfg, release)?;
         }
         hub.db.replace_all(sample).await?;
         hub.sync.write().await.status = "demo";
+        #[derive(Deserialize)]
+        struct DemoContainer {
+            image: String,
+            tag: String,
+            platforms: Vec<String>,
+            updated_at: Option<String>,
+            digest: Option<String>,
+        }
+        let fixture = std::path::Path::new(&path).with_file_name("demo-containers.json");
+        if let Ok(bytes) = tokio::fs::read(fixture).await {
+            let records: Vec<DemoContainer> = serde_json::from_slice(&bytes)?;
+            let mut containers = hub.containers.write().await;
+            for c in records {
+                ensure!(config::safe_tag(&c.tag), "invalid demo container tag");
+                if let Some(row) = containers.iter_mut().find(|r| r.image == c.image) {
+                    row.version = c.tag.strip_prefix('v').map(str::to_owned);
+                    row.pull_command =
+                        Some(format!("docker pull docker.io/{}:{}", row.image, c.tag));
+                    row.tag = Some(c.tag);
+                    row.platforms = c.platforms;
+                    row.updated_at = c.updated_at;
+                    row.digest = c.digest;
+                    row.status = "demo";
+                }
+            }
+        }
     } else {
+        let container_hub = hub.clone();
+        tokio::spawn(async move {
+            let mut interval =
+                tokio::time::interval(Duration::from_secs(container_hub.cfg.poll_interval_secs));
+            loop {
+                interval.tick().await;
+                for (i, cfg) in container_hub.cfg.containers.iter().enumerate() {
+                    match containers::resolve(cfg).await {
+                        Ok(data) => container_hub.containers.write().await[i] = data,
+                        Err(_) => {
+                            container_hub.containers.write().await[i].status = "degraded";
+                        }
+                    }
+                }
+            }
+        });
         let poll = hub.clone();
         tokio::spawn(async move {
             let mut interval =
@@ -317,6 +365,7 @@ mod tests {
                 platform: "windows".into(),
                 architecture: "x64".into(),
                 asset_id: Some(1),
+                native_pacman_verified: false,
             }],
         };
         let mut preview = release.clone();

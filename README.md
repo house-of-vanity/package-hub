@@ -90,7 +90,7 @@ extensions; an OIDC workflow identity is not GitHub API access.
 - winget: optional explicit installer metadata. No installer is inferred from
   filename alone. include_prereleases defaults false to keep stable installs
   stable. Preview downloads remain visible in catalog.
-- Pollable repositories must publish valid SemVer tags starting with v.
+- Pollable repositories must publish valid SemVer or safe two-component tags starting with v (for example v1.4); display names and artifact paths retain the exact tag/version. Optional min_version prevents importing releases older than an operator-approved version.
 - install_methods: optional explicit display-only instructions for package managers
   and direct files. Each method has platform, label, optional setup_lines array,
   install_command, source_url, format, anchored asset_pattern and
@@ -117,6 +117,32 @@ extensions; an OIDC workflow identity is not GitHub API access.
   package-hub/catalog.json and configured repository path prefixes.
   Permit anonymous reads for the mirrored, intentionally public artifacts only.
   Existing OpenArtifact, Pacman, F-Droid and Homebrew sources remain unchanged.
+
+## Native Pacman pilot
+
+An explicitly configured source can set (Furumi TUI pilot example)
+pacman_publish={"package":"furumi","architecture":"x86_64"}.
+An approved stable release's exact versioned package is published to
+/repos/hexor-pacman/os/x86_64/furumi-<version>-<pkgrel>-x86_64.pkg.tar.zst
+using the same verified temp file and scoped token; OpenArtifact handles native
+indexing and validates package metadata. Existing objects are read and checked,
+never overwritten on byte conflict. The catalog commits only after native
+readback SHA-256 verification, and advertises the Arch feed only for verified
+native publication. RC releases remain downloadable as raw artifacts only.
+The mock HTTP test verifies exact paths, token, idempotence and conflict
+rejection; real package indexing is a deployment test.
+
+## Container images
+
+Optional top-level containers entries are read-only Docker Hub metadata:
+
+    {"image":"ultradesu/furumusic","name":"Furumusic Server","source_url":"https://hub.docker.com/r/ultradesu/furumusic","depends_on":[]}
+
+The registry remains the source of truth. The independent poll inspects bounded
+tag metadata without pulling any layers, selects the newest stable version tag
+starting with v and exposes the exact Docker pull command, digest (when given),
+platforms and last update in /api/v1/catalog. Failures mark only the container
+entry degraded and never prevent binary release catalog updates.
 
 ## Publication
 

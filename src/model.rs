@@ -12,6 +12,8 @@ pub struct Artifact {
     // A forge asset ID is used to recognize already-imported immutable assets.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub asset_id: Option<u64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub native_pacman_verified: bool,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Release {
