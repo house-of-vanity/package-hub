@@ -28,6 +28,10 @@ pub struct Release {
     pub icon_url: Option<String>,
     #[serde(default)]
     pub depends_on: Vec<String>,
+    // Derived from current configuration when the public catalog is read;
+    // never included in immutable release records when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub install_methods: Vec<crate::config::InstallMethod>,
 }
 pub fn artifact_labels(name: &str) -> (String, String, String) {
     let n = name.to_ascii_lowercase();

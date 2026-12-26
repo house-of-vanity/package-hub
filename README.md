@@ -12,6 +12,8 @@ Build with stable Rust (toolchain 1.100.0 used by CI):
     cargo build --locked
     PACKAGE_HUB_CONFIG=./config.json cargo run --locked
 
+Validate a configuration without starting the service or making network calls using cargo run --locked -- --check-config.
+
 Container listens on port 8080. Mount a JSON ConfigMap at
 /etc/package-hub/config.json and set PACKAGE_HUB_CONFIG to its path. Mount a
 writable disposable directory at /data for downloaded temporary files and the
@@ -89,6 +91,28 @@ extensions; an OIDC workflow identity is not GitHub API access.
   filename alone. include_prereleases defaults false to keep stable installs
   stable. Preview downloads remain visible in catalog.
 - Pollable repositories must publish valid SemVer tags starting with v.
+- install_methods: optional explicit display-only instructions for package managers
+  and direct files. Each method has platform, label, optional setup_lines array,
+  install_command, source_url, format, anchored asset_pattern and
+  include_prereleases (false by default) and prerelease_only (optional RC-only). These describe an existing feed,
+  not a newly indexed release. A method can use "{asset}" in its install
+  command to substitute the exact filename after selecting precisely one
+  mirrored artifact with its asset pattern or format. For example:
+
+      {
+        "platform": "linux",
+        "label": "Debian / Ubuntu - local DEB",
+        "asset_pattern": "^tsunagi-gui_.*_amd64\\.deb$",
+        "format": "deb",
+        "install_command": "sudo apt install ./{asset}"
+      }
+
+  This yields a direct download and the exact local-file command, and is
+  not advertised as an APT feed. Never put a credential in a method. For
+  native repository instructions label the channel/latest explicitly; the
+  existing feed is maintained by its publisher. WinGet instructions are
+  produced automatically only for verified eligible installers and include
+  the exact release version. Demo commands and data are illustrative only.
 - The raw storage ACL should restrict write permission to
   package-hub/catalog.json and configured repository path prefixes.
   Permit anonymous reads for the mirrored, intentionally public artifacts only.

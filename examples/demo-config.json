@@ -1,6 +1,6 @@
 {
   "listen": "127.0.0.1:8787",
-  "public_base_url": "http://127.0.0.1:8787",
+  "public_base_url": "https://pkg.hexor.cy",
   "state_dir": "target/demo-cache",
   "storage": {
     "base_url": "https://repo.example.invalid/raw",
@@ -22,13 +22,67 @@
         "installer_type": "inno",
         "installer_pattern": "^tsunagi-setup-.*-x86_64\\.exe$",
         "scope": "machine"
-      }
+      },
+      "install_methods": [
+        {
+          "platform": "macos",
+          "label": "Homebrew · latest",
+          "setup_lines": [
+            "brew tap house-of-vanity/tap"
+          ],
+          "install_command": "brew install --cask tsunagi-gui",
+          "source_url": "https://github.com/house-of-vanity/homebrew-tap"
+        },
+        {
+          "platform": "arch",
+          "label": "Pacman · repository",
+          "setup_lines": [
+            "curl -fsSLo hexor-pacman.pub https://repo.hexor.cy/repos/hexor-pacman/public.key",
+            "sudo pacman-key --add hexor-pacman.pub",
+            "sudo pacman-key --lsign-key 30C4651AEA59B2667F4BDA6C676E68C36D14F61C",
+            "# Add to /etc/pacman.conf:",
+            "[hexor-pacman]",
+            "SigLevel = Required",
+            "Server = https://repo.hexor.cy/repos/hexor-pacman/os/$arch"
+          ],
+          "install_command": "sudo pacman -Syu tsunagi-gui",
+          "source_url": "https://repo.hexor.cy/repos/hexor-pacman/public.key",
+          "include_prereleases": true
+        },
+        {
+          "platform": "android",
+          "label": "F-Droid · latest",
+          "setup_lines": [
+            "Add the repository using the QR code on the linked F-Droid catalog."
+          ],
+          "source_url": "https://fdroid.hexor.cy/"
+        },
+        {
+          "platform": "linux",
+          "label": "Debian / Ubuntu · local DEB",
+          "asset_pattern": "^tsunagi-gui_.*_amd64\\.deb$",
+          "format": "deb",
+          "install_command": "sudo apt install ./{asset}"
+        }
+      ]
     },
     {
       "repository": "house-of-vanity/ra2-rs",
       "name": "Robot Arena 2 RS",
       "asset_patterns": [
         "(?i)^ra2-rs.*$"
+      ],
+      "install_methods": [
+        {
+          "platform": "android",
+          "label": "F-Droid · RC app",
+          "setup_lines": [
+            "Open the F-Droid catalog and add the signed repository using the QR code."
+          ],
+          "source_url": "https://fdroid.hexor.cy/",
+          "include_prereleases": true,
+          "prerelease_only": true
+        }
       ]
     },
     {
@@ -36,6 +90,27 @@
       "name": "Buddy",
       "asset_patterns": [
         "^buddy-.*$"
+      ],
+      "winget": {
+        "identifier": "Hexor.Buddy",
+        "name": "Buddy",
+        "publisher": "Buddy Kit",
+        "license": "Demo only",
+        "architecture": "x64",
+        "installer_type": "inno",
+        "installer_pattern": "^buddy-setup-.*-x86_64\\.exe$",
+        "scope": "user"
+      },
+      "install_methods": [
+        {
+          "platform": "macos",
+          "label": "macOS · DMG",
+          "asset_pattern": "^buddy-.*\\.dmg$",
+          "format": "dmg",
+          "setup_lines": [
+            "Download and open the DMG, then drag Buddy into Applications."
+          ]
+        }
       ]
     },
     {

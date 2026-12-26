@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, bail, ensure};
 use regex::Regex;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, path::PathBuf};
 use url::Url;
 
@@ -67,6 +67,96 @@ pub struct Source {
     pub required_asset_patterns: Vec<String>,
     #[serde(default)]
     pub winget: Option<Winget>,
+    #[serde(default)]
+    pub install_methods: Vec<InstallMethod>,
+}
+/// Display-only instructions for an existing, explicitly configured native feed.
+/// These are not inferred from an archive name and never mutate any repository.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct InstallMethod {
+    pub platform: String,
+    pub label: String,
+    #[serde(default)]
+    pub setup_lines: Vec<String>,
+    #[serde(default)]
+    pub install_command: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub format: Option<String>,
+    #[serde(default)]
+    pub asset_pattern: Option<String>,
+    #[serde(default)]
+    pub include_prereleases: bool,
+    #[serde(default)]
+    pub prerelease_only: bool,
+}
+impl InstallMethod {
+    fn validate(&self) -> Result<()> {
+        ensure!(
+            !self.prerelease_only || self.include_prereleases,
+            "RC-only install method must allow prereleases"
+        );
+        ensure!(
+            matches!(
+                self.platform.as_str(),
+                "windows" | "macos" | "linux" | "arch" | "freebsd" | "android" | "other"
+            ),
+            "unknown install method platform"
+        );
+        ensure!(
+            !self.label.trim().is_empty() && self.label.len() <= 100,
+            "invalid install method label"
+        );
+        ensure!(
+            !self.setup_lines.is_empty()
+                || self.install_command.is_some()
+                || self.source_url.is_some(),
+            "empty install instructions"
+        );
+        ensure!(
+            self.setup_lines.len() <= 20
+                && self
+                    .setup_lines
+                    .iter()
+                    .all(|s| s.len() <= 4096 && !s.contains('\0')),
+            "oversized install setup instructions"
+        );
+        if self
+            .install_command
+            .as_ref()
+            .is_some_and(|c| c.contains("{asset}"))
+        {
+            ensure!(
+                self.asset_pattern.is_some() || self.format.is_some(),
+                "asset command requires an explicit match pattern or format"
+            );
+        }
+        if let Some(command) = &self.install_command {
+            ensure!(
+                !command.trim().is_empty() && command.len() <= 4096 && !command.contains('\0'),
+                "invalid install command"
+            );
+        }
+        if let Some(link) = &self.source_url {
+            let url = Url::parse(link)?;
+            ensure!(
+                url.scheme() == "https"
+                    && url.host_str().is_some()
+                    && url.username().is_empty()
+                    && url.password().is_none(),
+                "public HTTPS install source URL required"
+            );
+        }
+        if let Some(pattern) = &self.asset_pattern {
+            check_pattern(pattern)?;
+        }
+        if let Some(format) = &self.format {
+            ensure!(safe_segment(format), "invalid install method format");
+        }
+        Ok(())
+    }
 }
 fn github_default() -> String {
     "github".into()
@@ -218,6 +308,9 @@ impl Config {
             {
                 check_pattern(pattern)?;
             }
+            for method in &source.install_methods {
+                method.validate()?;
+            }
             if let Some(w) = &source.winget {
                 let segments: Vec<_> = w.identifier.split('.').collect();
                 ensure!(
@@ -299,6 +392,21 @@ impl Source {
                     .trim_end_matches("/api/v1"),
                 self.repository
             )
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn example_and_optional_deployment_config_validate() {
+        let demo: Config =
+            serde_json::from_str(include_str!("../examples/demo-config.json")).unwrap();
+        demo.validate().unwrap();
+        if let Ok(path) = std::env::var("PACKAGE_HUB_VALIDATE_CONFIG") {
+            let external: Config = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+            external.validate().unwrap();
+            assert!(!external.sources.is_empty());
         }
     }
 }

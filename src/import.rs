@@ -480,6 +480,7 @@ impl Hub {
             artifacts: mirrored,
             icon_url: source.icon_url.clone(),
             depends_on: source.depends_on.clone(),
+            install_methods: vec![],
             winget_identifier: source
                 .winget
                 .as_ref()
@@ -756,6 +757,7 @@ mod tests {
             winget_identifier: None,
             icon_url: None,
             depends_on: vec![],
+            install_methods: vec![],
         };
         crate::remote::commit(&hub.cfg, &hub.storage, "scoped-token", &row, &[row.clone()])
             .await

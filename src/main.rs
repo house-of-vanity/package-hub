@@ -19,6 +19,85 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::time::Duration;
 
+fn release_install_methods(
+    hub: &Hub,
+    r: &Release,
+    source: &config::Source,
+) -> Vec<config::InstallMethod> {
+    let mut methods = Vec::new();
+    for configured in &source.install_methods {
+        if (r.prerelease && !configured.include_prereleases)
+            || (!r.prerelease && configured.prerelease_only)
+        {
+            continue;
+        }
+        let pattern = configured
+            .asset_pattern
+            .as_ref()
+            .and_then(|p| regex::Regex::new(p).ok());
+        let candidates: Vec<_> = r
+            .artifacts
+            .iter()
+            .filter(|a| {
+                pattern.as_ref().is_none_or(|p| p.is_match(&a.name))
+                    && configured
+                        .format
+                        .as_ref()
+                        .is_none_or(|format| a.format.eq_ignore_ascii_case(format))
+            })
+            .collect();
+        if (configured.asset_pattern.is_some() || configured.format.is_some())
+            && candidates.is_empty()
+        {
+            continue;
+        }
+        let mut method = configured.clone();
+        if let Some(command) = method.install_command.as_ref() {
+            if command.contains("{asset}") {
+                let [asset] = candidates.as_slice() else {
+                    continue;
+                };
+                method.install_command = Some(command.replace("{asset}", &asset.name));
+                if method.source_url.is_none() {
+                    method.source_url = Some(asset.url.clone());
+                }
+            }
+        }
+        if method.source_url.is_none()
+            && (configured.asset_pattern.is_some() || configured.format.is_some())
+        {
+            if let [asset] = candidates.as_slice() {
+                method.source_url = Some(asset.url.clone());
+            }
+        }
+        methods.push(method);
+    }
+    if let Some((w, artifact)) = source
+        .winget
+        .as_ref()
+        .and_then(|w| winget::installer(w, r).map(|a| (w, a)))
+    {
+        let url = format!("{}/winget", hub.cfg.public_base_url.trim_end_matches('/'));
+        methods.push(config::InstallMethod {
+            platform: "windows".into(),
+            label: "WinGet".into(),
+            setup_lines: vec![format!(
+                "winget source add --name hexor-hub --arg {} --type Microsoft.Rest",
+                url
+            )],
+            install_command: Some(format!(
+                "winget install --id {} --source hexor-hub --exact --version {}",
+                w.identifier, r.version
+            )),
+            source_url: Some(url),
+            format: Some(artifact.format.clone()),
+            asset_pattern: Some(w.installer_pattern.clone()),
+            include_prereleases: w.include_prereleases,
+            prerelease_only: false,
+        });
+    }
+    methods
+}
 pub async fn public_releases(hub: &Hub) -> Vec<Release> {
     let mut output = Vec::new();
     for mut r in hub.db.all().await {
@@ -47,6 +126,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
             .as_ref()
             .filter(|w| winget::installer(w, &r).is_some())
             .map(|w| w.identifier.clone());
+        r.install_methods = release_install_methods(hub, &r, source);
         output.push(r);
     }
     output.sort_by(|a, b| {
@@ -61,7 +141,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
 async fn catalog(State(hub): State<Hub>) -> Json<Value> {
     let releases = public_releases(&hub).await;
     let sync = hub.sync.read().await;
-    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on})).collect();
+    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).collect::<Vec<_>>()})).collect();
     Json(json!({"instance":{
         "version":env!("CARGO_PKG_VERSION"),
         "source_count":hub.cfg.sources.len(),
@@ -146,6 +226,10 @@ async fn main() -> Result<()> {
         )
         .init();
     let cfg = Config::load()?;
+    if std::env::args().nth(1).as_deref() == Some("--check-config") {
+        println!("Configuration valid: {} source(s)", cfg.sources.len());
+        return Ok(());
+    }
     let listener = tokio::net::TcpListener::bind(&cfg.listen)
         .await
         .context("listen")?;
@@ -193,7 +277,12 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let cfg:Config=serde_json::from_value(json!({
             "public_base_url":"https://pkg.example","state_dir":temp.path(),"storage":{"base_url":"https://repo.example/raw","prefix":"package-hub"},
-            "sources":[{"repository":"org/repo","asset_patterns":["^app\\.exe$"],"winget":{"identifier":"Hexor.App","name":"Example App","publisher":"Hexor","license":"MIT","architecture":"x64","installer_type":"inno","installer_pattern":"^app\\.exe$"}}],
+            "sources":[{"repository":"org/repo","asset_patterns":["^app\\.exe$"],
+            "install_methods":[
+                {"platform":"windows","label":"Local executable","asset_pattern":"^app\\.exe$","format":"exe","install_command":"./{asset}"},
+                {"platform":"linux","label":"Missing DEB","asset_pattern":"^app\\.deb$","format":"deb","install_command":"sudo apt install ./{asset}"},
+                {"platform":"android","label":"Preview feed","source_url":"https://fdroid.example/repo?fingerprint=test","include_prereleases":true}
+            ],"winget":{"identifier":"Hexor.App","name":"Example App","publisher":"Hexor","license":"MIT","architecture":"x64","installer_type":"inno","installer_pattern":"^app\\.exe$"}}],
             "oidc":{"audience":"https://pkg.example"}
         })).unwrap();
         cfg.validate().unwrap();
@@ -210,6 +299,7 @@ mod tests {
             winget_identifier: None,
             icon_url: None,
             depends_on: vec![],
+            install_methods: vec![],
             artifacts: vec![Artifact {
                 name: "app.exe".into(),
                 url: format!("https://repo.example/raw/package-hub/org/repo/v1.0.0/{sha}/app.exe"),
@@ -221,7 +311,12 @@ mod tests {
                 asset_id: Some(1),
             }],
         };
-        db.replace_all(vec![release]).await.unwrap();
+        let mut preview = release.clone();
+        preview.tag = "v1.1.0-rc1".into();
+        preview.version = "1.1.0-rc1".into();
+        preview.prerelease = true;
+        preview.artifacts[0].url = preview.artifacts[0].url.replace("/v1.0.0/", "/v1.1.0-rc1/");
+        db.replace_all(vec![release, preview]).await.unwrap();
         let hub = Hub::new(cfg, db).unwrap();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -270,7 +365,30 @@ mod tests {
             .json()
             .await
             .unwrap();
-        assert_eq!(catalog["instance"]["artifact_count"], 1);
+        assert_eq!(catalog["instance"]["artifact_count"], 2);
+        let stable = catalog["releases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["prerelease"] == false)
+            .unwrap();
+        let preview = catalog["releases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["prerelease"] == true)
+            .unwrap();
+        let preview_methods = preview["install_methods"].as_array().unwrap();
+        assert_eq!(preview_methods.len(), 1);
+        assert_eq!(preview_methods[0]["label"], "Preview feed");
+        assert!(preview["winget_identifier"].is_null());
+        let methods = stable["install_methods"].as_array().unwrap();
+        assert_eq!(methods.len(), 3);
+        assert!(methods.iter().any(|m| m["install_command"] == "./app.exe"
+            && m["source_url"].as_str().unwrap().ends_with("/app.exe")));
+        assert!(methods.iter().any(|m| m["install_command"]
+            == "winget install --id Hexor.App --source hexor-hub --exact --version 1.0.0"));
+        assert!(!methods.iter().any(|m| m["label"] == "Missing DEB"));
         let unauthorized = client
             .post(format!("{base}/api/v1/releases"))
             .json(&json!({"repository":"org/repo","tag":"v1.0.0"}))

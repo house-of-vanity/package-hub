@@ -234,6 +234,7 @@ mod tests {
             winget_identifier: None,
             icon_url: None,
             depends_on: vec![],
+            install_methods: vec![],
             artifacts: vec![Artifact {
                 name: "app.exe".into(),
                 url: format!("{base}/package-hub/org/repo/v1.0.0/{sha}/app.exe"),
