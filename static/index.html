@@ -12,6 +12,51 @@
 @media(max-width:560px){.direct-file{flex-wrap:wrap}.direct-file .artifact-name{flex-basis:100%;font-size:12px}.direct-file .artifact-download{margin-left:auto}.install-option{padding:7px}.install-platform{font-size:11px}}
 .os-label{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted);font-size:11px}.os-label svg{width:14px;height:14px;flex-shrink:0;display:inline-block;vertical-align:middle}.artifact-platform .os-label{font-size:11px}@media(max-width:560px){.os-label svg{width:12px;height:12px}.os-label{font-size:10px}}
 .metadata[open]{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.metadata[open]>summary{padding-top:6px;white-space:nowrap}.metadata .meta-body{width:min(100%,410px);max-width:410px;align-items:start;margin:0;padding:7px 9px;display:grid;grid-template-columns:70px minmax(0,1fr);gap:5px 10px}.meta-label{font-size:11px;color:var(--muted);line-height:21px}.meta-value{margin:0;display:flex;align-items:center;gap:6px;min-width:0;color:var(--ink);font-size:11px;min-height:21px}.meta-value>span:first-child,.meta-link{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meta-target{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.meta-copy{margin-left:auto;flex-shrink:0;width:23px;height:22px;min-height:22px;padding:0;font-size:13px;line-height:1}.meta-body .mono{font-size:11px;line-height:1.3;overflow-wrap:normal;white-space:nowrap}.meta-link{font-size:11px}@media(max-width:560px){.metadata[open]{display:block}.metadata[open]>summary{padding-top:0}.metadata .meta-body{margin-top:5px;grid-template-columns:63px minmax(0,1fr);gap:4px 6px;width:100%}.meta-value{gap:4px}.meta-target{flex-wrap:wrap}}
+
+/* A registry row expands to two compact, borderless columns; controls
+   use intrinsic sizes rather than filling the entire table. */
+.detail-panel{padding:11px 16px 12px 35px;gap:8px;background:var(--paper)}
+.detail-header{max-width:920px;gap:8px}.detail-header a.notes{margin-left:0}
+.platform-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%;padding:0;margin:0}
+.platform-tab{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:550;padding:4px 9px;min-height:29px;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:4px}
+.platform-tab[aria-selected=true]{color:var(--accent);background:var(--accent-bg);border-color:var(--strong);font-weight:650}
+.platform-tab:hover{background:var(--hover);border-color:var(--line)}
+.platform-tab .os-label{font-size:12px;color:inherit}
+.install-layout{display:grid;grid-template-columns:minmax(220px,360px) minmax(260px,440px);justify-content:start;align-items:start;gap:12px 20px;max-width:840px}
+.instructions-pane,.files-pane{min-width:0;display:grid;align-content:start;gap:7px}
+.pane-title{font-size:12px;font-weight:650;color:var(--ink);margin:0 0 1px}
+.install-option{display:grid;gap:5px;padding:0;background:transparent;border:0;max-width:420px}
+.install-option+.install-option{margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.install-option-head{font-size:12px;gap:8px}
+.install-option-head a{margin-left:0}
+.install-option .command{width:fit-content;max-width:100%;min-width:0}
+.command code{white-space:pre-wrap;overflow-wrap:anywhere}
+.setup-detail{font-size:12px;max-width:420px}
+.setup-detail summary{min-height:21px;line-height:21px}
+.setup-copy{display:grid;gap:5px;justify-items:start}
+.setup-copy p{margin:0;color:var(--muted);font-size:12px;line-height:1.45;max-width:310px}
+.setup-copy .command{width:fit-content;max-width:100%}
+.source-methods{display:grid;gap:7px;max-width:720px}
+.source-methods .install-option{max-width:500px}
+.source-methods .setup-copy{max-width:500px}
+.source-panel{padding:4px 0 1px 3px}
+.repo-open{display:inline-flex;width:fit-content;align-items:center;gap:4px;border:1px solid var(--strong);border-radius:4px;background:var(--paper);padding:5px 8px;font-size:12px;color:var(--accent);font-weight:600}
+.repo-open:hover{text-decoration:none;background:var(--accent-bg)}
+.files-list{display:grid;gap:0;border-top:1px solid var(--line);max-width:440px}
+.files-list .artifact{display:block;background:transparent;border:0;border-bottom:1px solid var(--line);padding:6px 0;min-width:0}
+.files-list .artifact-grid{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center;gap:7px}
+.files-list .artifact-name{font-size:12px;min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.files-list .artifact-name strong{display:block;font-weight:560}
+.file-caption{display:block;color:var(--muted);font-size:11px;line-height:1.3;margin-top:1px}
+.file-controls{display:flex;gap:4px;align-items:center}
+.file-controls .artifact-download{padding:4px 6px;min-height:26px;font-size:11px}
+.file-info{min-height:26px;width:27px;padding:0;font-size:13px;font-weight:650;color:var(--muted)}
+.file-info[aria-expanded=true]{color:var(--accent);background:var(--accent-bg);border-color:var(--accent)}
+.files-list .meta-body{margin:6px 0 0;width:min(100%,410px);max-width:410px}
+.files-list .artifact-size{font-size:11px;white-space:nowrap}
+.source-panel:focus,.install-layout:focus{outline:none}
+@media(max-width:760px){.detail-panel{padding:10px 12px;gap:8px}.install-layout{grid-template-columns:minmax(0,1fr);gap:11px;max-width:500px}.files-list,.install-option{max-width:100%}.platform-tab{min-height:32px}.files-list .artifact-grid{grid-template-columns:minmax(0,1fr) max-content max-content}.files-list .artifact-name{grid-column:auto;grid-row:auto}.files-list .artifact-size{grid-column:auto;grid-row:auto;text-align:right}}
+@media(max-width:400px){.file-controls .artifact-download{font-size:11px;min-width:27px}.file-controls .dl-label{display:none}.files-list .artifact-grid{gap:5px}.files-list .meta-body{grid-template-columns:63px minmax(0,1fr)}}
 </style></head><body>
 <a class="skip" href="#catalog">Skip to packages</a><header class="topbar"><div class="shell top"><div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 21 7.6v9L12 21.4 3 16.6v-9L12 2.8Z"/><path d="m3 7.6 9 4.9 9-4.9M12 12.5v8.9M7.5 5.2l9 4.9v3.5"/></svg></span><h1>Package Hub</h1></div><div class="top-right"><span class="version" id="instance-version">—</span><span class="status" id="instance-status"><span class="dot"></span><span>Connecting</span></span><label class="sr-only" for="theme">Color theme</label><select class="theme" id="theme" name="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select><button class="icon-btn" id="refresh" type="button" aria-label="Refresh catalog" title="Refresh catalog">↻</button></div></div></header>
 <main class="shell" id="catalog"><div class="catalog-head"><h2>Packages</h2><div class="instance-line"><span><b id="metric-sources">—</b> sources</span><span><b id="metric-releases">—</b> releases</span><span><b id="metric-artifacts">—</b> artifacts</span><span class="last-sync" id="last-sync">Sync pending</span></div></div><details class="install" id="winget-setup" hidden><summary>Repository setup</summary><div class="install-body source-methods" id="source-setup-content"></div></details>
@@ -58,7 +103,12 @@ function metadata(a,r){const d=node('details','metadata');d.append(node('summary
  const safe=url(a.url);if(safe){const href=link('Download link',safe,'meta-link',true);href.title=safe;row('URL',href,safe,'Copy full download URL');}
  if(url(r.source_url)){const origin=link('Release page',r.source_url,'meta-link',true);origin.title=text(r.source_url);row('Origin',origin);}
  d.append(body);return d;}
-function artifact(a,r){const e=node('div','artifact'),name=add(node('div','artifact-name'),node('span','',a.name||'Artifact'),node('span','artifact-format',fmt(a.format))),target=add(node('div','artifact-platform'),platformLabel(artifactPlatform(a)),a.architecture&&norm(a.architecture)!=='unspecified'?node('span','muted',' / '+label(a.architecture)):null),dl=url(a.url)?link('↓ Download',a.url,'artifact-download'):node('span','muted','Unavailable');e.append(add(node('div','artifact-grid'),name,target,node('div','artifact-size',size(a.size)),dl));e.append(metadata(a,r));return e;}
+let metadataSequence=0;
+function artifact(a,r){const e=node('div','artifact'),name=node('div','artifact-name'),fileName=node('strong','',a.name||'Artifact');fileName.title=text(a.name);name.append(fileName,node('span','file-caption',[a.architecture&&norm(a.architecture)!=='unspecified'?label(a.architecture):'',fmt(a.format)].filter(Boolean).join(' / ')));
+ const download=url(a.url)?link('↓',a.url,'artifact-download'):node('span','muted','Unavailable');download.title='Download '+text(a.name);download.setAttribute('aria-label','Download '+text(a.name));if(download.tagName==='A')download.append(node('span','dl-label',' Download'));
+ const info=button('ⓘ','file-info');info.setAttribute('aria-label','Show metadata for '+text(a.name));info.title='File metadata';const widget=metadata(a,r).querySelector('.meta-body');widget.id='artifact-meta-'+(++metadataSequence);widget.hidden=true;info.setAttribute('aria-controls',widget.id);info.setAttribute('aria-expanded','false');
+ info.addEventListener('click',()=>{const opening=widget.hidden;const pane=e.closest('.files-list');if(pane)for(const other of pane.querySelectorAll('.meta-body:not([hidden])')){other.hidden=true;const b=pane.querySelector('[aria-controls="'+other.id+'"]');if(b)b.setAttribute('aria-expanded','false');}widget.hidden=!opening;info.setAttribute('aria-expanded',String(opening));info.setAttribute('aria-label',(opening?'Hide':'Show')+' metadata for '+text(a.name));});
+ const fileSize=node('span','artifact-size',size(a.size));if(a.size!==null&&a.size!==undefined)fileSize.title=Number(a.size).toLocaleString()+' bytes';e.append(add(node('div','artifact-grid'),name,fileSize,add(node('div','file-controls'),download,info)),widget);return e;}
 function relation(p,visible){const all=deps(p);if(!all.length)return null;const wrap=add(node('div','relations'),node('span','','Requires'));for(const repo of all){const e=node(visible.has(repo)?'a':'span','relation',repo);if(e.tagName==='A')e.href='#'+encodeURIComponent('project-'+repo);wrap.append(e);}return wrap;}
 
 const installOS=new Map();
@@ -71,18 +121,37 @@ function releaseMethods(r,entry){let methods=methodList(r);if(!Array.isArray(r.i
  const id=text(r.winget_identifier),version=text(r.version),fallback=sourceSetupFallback();if(fallback&&/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id))methods=[{...fallback,install_command:'winget install --id '+id+' -s hexor-hub --exact'+(version&&/^[0-9A-Za-z][0-9A-Za-z.+_-]*$/.test(version)?' --version '+version:'')}];
  }return methods.filter(m=>!m.format||entry.files.some(a=>norm(a.format)===norm(m.format)&&osMatch(artifactPlatform(a),methodPlatform(m))));
 }
-function setupBlock(method){const lines=Array.isArray(method.setup_lines)?method.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[];if(!lines.length&&!url(method.source_url))return null;const d=node('details','setup-detail');d.append(node('summary','','One-time repository setup'));if(lines.length)d.append(command(lines.join('\n')));if(url(method.source_url))d.append(link('Repository URL',method.source_url,'small',true));return d;}
-function installOption(method,setupOnly=false){const box=node('div','install-option'),head=add(node('div','install-option-head'),node('strong','',method.label),platformLabel(methodPlatform(method)));if(!method.install_command&&url(method.source_url)&&!setupOnly)head.append(link('Open repository',method.source_url,'artifact-download',true));box.append(head);if(!setupOnly&&text(method.install_command).trim())box.append(command(method.install_command));if(setupOnly){const lines=Array.isArray(method.setup_lines)?method.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[];if(lines.length)box.append(command(lines.join('\n')));if(url(method.source_url))box.append(link('Repository URL',method.source_url,'small',true));}else{const setup=setupBlock(method);if(setup)box.append(setup);}return box;}
+let setupSelection='',tabSequence=0;
+function isSetupCode(line){return /^(?:\s*(?:sudo|curl|wget|winget|brew|pacman(?:-key)?|apt(?:-get|-key)?|gpg|pkg|fetch|chmod|mkdir|cp|mv|install|echo|powershell|pwsh|Invoke-WebRequest|Add-AppxPackage)\b|\s*\[[^\]]+\]\s*$|\s*[\w-]+\s*=)/i.test(line);}
+function setupText(method){const lines=Array.isArray(method.setup_lines)?method.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[],body=node('div','setup-copy');let code=[];function flush(){if(code.length){body.append(command(code.join('\n')));code=[];}}for(const line of lines){if(isSetupCode(line))code.push(line);else{flush();body.append(node('p','',line.replace(/^\s*#\s*/,'')));}}flush();return body;}
+function sourceLink(method){const name=norm(method.label).includes('f-droid')?'Open F-Droid catalog':'Open repository';return url(method.source_url)?link(name,method.source_url,'repo-open',true):null;}
+function setupBlock(method){const lines=Array.isArray(method.setup_lines)?method.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[];if(!lines.length&&!url(method.source_url))return null;const body=setupText(method),source=sourceLink(method);if(source)body.append(source);
+ // Plain prose (e.g. QR instructions) is useful directly, not as copyable shell code.
+ if(!lines.some(isSetupCode))return body;
+ const d=node('details','setup-detail');d.append(node('summary','','One-time repository setup'),body);return d;}
+function installOption(method,setupOnly=false){const box=node('div','install-option');box.append(add(node('div','install-option-head'),node('strong','',method.label)));if(!setupOnly&&text(method.install_command).trim())box.append(command(method.install_command));if(setupOnly){const body=setupText(method),source=sourceLink(method);if(source)body.append(source);box.append(body);}else{const setup=setupBlock(method);if(setup)box.append(setup);}return box;}
+function tabs(options,active,caption,panel,onSelect){const id='tabset-'+(++tabSequence),bar=node('div','platform-tabs');bar.setAttribute('role','tablist');bar.setAttribute('aria-label',caption);panel.id=id+'-panel';panel.setAttribute('role','tabpanel');const controls=[];
+ function choose(value,focus=false){active=value;for(const b of controls){const selected=b.dataset.value===value;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;if(selected){panel.setAttribute('aria-labelledby',b.id);if(focus)b.focus();}}onSelect(value);}
+ options.forEach((opt,i)=>{const b=button('','platform-tab');b.id=id+'-'+i;b.dataset.value=opt.value;b.setAttribute('role','tab');b.setAttribute('aria-controls',panel.id);if(opt.platform)b.append(platformLabel(opt.platform));if(!opt.platform||opt.name)b.append(node('span','',opt.name||'All'));b.addEventListener('click',()=>choose(opt.value));b.addEventListener('keydown',e=>{const index=controls.indexOf(b);let next;if(e.key==='ArrowRight'||e.key==='ArrowDown')next=(index+1)%controls.length;else if(e.key==='ArrowLeft'||e.key==='ArrowUp')next=(index+controls.length-1)%controls.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=controls.length-1;else return;e.preventDefault();choose(controls[next].dataset.value,true);});controls.push(b);bar.append(b);});
+ if(options.length)choose(options.some(v=>v.value===active)?active:options[0].value);return bar;
+}
 function refreshSourceSetup(){const detail=$('winget-setup'),content=$('source-setup-content'),methods=[...projects.flatMap(methodList),...releases.flatMap(methodList)];if(!methods.some(m=>os(m.platform)==='windows'&&norm(m.label).includes('winget'))){const fallback=sourceSetupFallback();if(fallback)methods.push(fallback);}
- const seen=new Set();content.replaceChildren();for(const m of methods){const lines=Array.isArray(m.setup_lines)?m.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[];if(!lines.length&&!url(m.source_url))continue;const k=JSON.stringify([methodPlatform(m),url(m.source_url),lines]);if(seen.has(k))continue;seen.add(k);content.append(installOption(m,true));}detail.hidden=!seen.size;detail.querySelector('summary').textContent='Repository setup'+(seen.size?' ('+seen.size+')':'');}
-function directFiles(files){const box=node('div','install-option');box.append(add(node('div','install-option-head'),node('strong','','Direct download')));const list=node('div','direct-list');for(const a of files){const row=add(node('div','direct-file'),node('span','artifact-name',a.name||'Artifact'),platformLabel(artifactPlatform(a)),node('span','muted',[a.architecture&&norm(a.architecture)!=='unspecified'?label(a.architecture):'',size(a.size)].filter(Boolean).join(' / ')),url(a.url)?link('↓ Download',a.url,'artifact-download'):node('span','muted','Unavailable'));list.append(row);}box.append(list);return box;}
+ const unique=new Map();for(const m of methods){const lines=Array.isArray(m.setup_lines)?m.setup_lines.filter(l=>typeof l==='string'&&l.trim()):[];if(!url(m.source_url)&&!lines.some(isSetupCode))continue;const k=JSON.stringify([methodPlatform(m),url(m.source_url)||lines.join('\n')]);if(!unique.has(k))unique.set(k,m);}
+ content.replaceChildren();detail.hidden=!unique.size;detail.querySelector('summary').textContent='Repository setup'+(unique.size?' ('+unique.size+')':'');if(!unique.size)return;
+ const selected=unique.has(setupSelection)?setupSelection:[...unique.keys()].find(k=>methodPlatform(unique.get(k))===hostOS())||unique.keys().next().value;
+ const counts=new Map();for(const m of unique.values())counts.set(methodPlatform(m),(counts.get(methodPlatform(m))||0)+1);
+ const panel=node('div','source-panel'),opts=[...unique].map(([value,m])=>({value,platform:methodPlatform(m),name:counts.get(methodPlatform(m))>1?m.label:''}));
+ const bar=tabs(opts,selected,'Repository source',panel,k=>{setupSelection=k;panel.replaceChildren(installOption(unique.get(k),true));});content.append(bar,panel);}
 function choices(content,item,entry){const r=entry.release,methods=releaseMethods(r,entry),available=[...new Set([...entry.files.map(artifactPlatform),...methods.map(methodPlatform)])].sort((a,b)=>label(a).localeCompare(label(b)));
- const filter=os(E.platform.value),explicit=E.platform.value?filter:'',remembered=installOS.get(item.repo),host=hostOS();let active=explicit||((remembered!==undefined&&(remembered===''||available.includes(remembered)))?remembered:(available.includes(host)?host:(host==='linux'&&available.includes('arch')?'arch':host==='linux'&&available.includes('debian')?'debian':'')));
- if(active&&!available.some(p=>osMatch(p,active)))active='';
- const bar=add(node('div','install-platform'),node('span','','Install for'));const select=node('select','');select.setAttribute('aria-label','Install platform for '+item.name);const all=node('option','','All platforms');all.value='';select.append(all);for(const p of available){const o=node('option','',label(p));o.value=p;select.append(o);}if(active==='linux'&&!available.includes(active))active=available.includes('arch')?'arch':'debian';select.value=active;bar.append(select);content.append(bar);
- const options=node('div','install-choice');content.append(options);
- function draw(){options.replaceChildren();const p=select.value,matched=methods.filter(m=>osMatch(methodPlatform(m),p)),files=entry.files.filter(a=>osMatch(artifactPlatform(a),p));for(const m of matched)options.append(installOption(m));const fallback=files.filter(a=>!matched.some(m=>methodPlatform(m)===artifactPlatform(a)));if(fallback.length)options.append(directFiles(fallback));if(!matched.length&&!fallback.length)options.append(node('div','small muted','No installation option for this platform.'));const details=node('details','files-detail');details.append(node('summary','','Files & metadata ('+files.length+')'));const list=node('div','artifacts');for(const a of files)list.append(artifact(a,r));details.append(list);options.append(details);}
- select.addEventListener('change',()=>{installOS.set(item.repo,select.value);draw();});draw();
+ const explicit=E.platform.value?os(E.platform.value):'',remembered=installOS.get(item.repo),host=hostOS();let active=explicit||((remembered!==undefined&&(remembered===''||available.includes(remembered)))?remembered:(available.includes(host)?host:(host==='linux'&&available.includes('arch')?'arch':host==='linux'&&available.includes('debian')?'debian':available[0]||'')));
+ if(active&&!available.includes(active))active=available.find(p=>osMatch(p,active))||available[0]||'';
+ const panel=node('div','install-layout'),opts=available.map(p=>({value:p,platform:p}));if(available.length>1)opts.push({value:'',name:'All'});
+ function draw(p){installOS.set(item.repo,p);panel.replaceChildren();const matched=methods.filter(m=>osMatch(methodPlatform(m),p)),files=entry.files.filter(a=>osMatch(artifactPlatform(a),p));const instructions=node('div','instructions-pane'),filePane=node('div','files-pane');
+ if(matched.length){for(const m of matched)instructions.append(installOption(m));}
+ else{instructions.append(node('strong','pane-title','Direct download'),node('span','small muted','Select a compatible file.'));}
+ filePane.append(node('strong','pane-title','Files ('+files.length+')'));const list=node('div','files-list');for(const a of files)list.append(artifact(a,r));if(!files.length)filePane.append(node('span','small muted','No compatible file.'));else filePane.append(list);
+ panel.append(instructions,filePane);}
+ const bar=tabs(opts,active,'Install platform for '+item.name,panel,draw);content.append(bar,panel);
 }
 function detailPanel(content,item,entry,visible,onVersion){content.replaceChildren();if(!entry){content.append(add(node('div','detail-header'),node('span','','Awaiting imported releases.'),link('Source repository',item.project.source_url,'notes',true)));const rel=relation(item.project,visible);if(rel)content.append(rel);return;}
  const r=entry.release,header=node('div','detail-header'),select=node('select','');select.setAttribute('aria-label','Release version for '+item.name);for(const e of item.entries){const opt=node('option','',text(e.release.tag||e.release.version)+(e.release.prerelease?' (preview)':'')+' / '+e.files.length+' file'+(e.files.length===1?'':'s'));opt.value=key(e.release);select.append(opt);}select.value=key(r);select.addEventListener('change',()=>onVersion(select.value));add(header,node('span','','Version'),select,node('span','',dateLabel(r.published_at)),node('span','',r.prerelease?'Preview':'Stable'),link('Release notes',r.source_url,'notes',true));content.append(header);
