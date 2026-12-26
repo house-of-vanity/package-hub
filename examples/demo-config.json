@@ -1,0 +1,65 @@
+{
+  "listen": "127.0.0.1:8787",
+  "public_base_url": "http://127.0.0.1:8787",
+  "state_dir": "target/demo-cache",
+  "storage": {
+    "base_url": "https://repo.example.invalid/raw",
+    "prefix": "package-hub"
+  },
+  "sources": [
+    {
+      "repository": "house-of-vanity/tsunagi",
+      "name": "Tsunagi",
+      "asset_patterns": [
+        "(?i)^tsunagi.*$"
+      ],
+      "winget": {
+        "identifier": "Hexor.Tsunagi",
+        "name": "Tsunagi",
+        "publisher": "Hexor",
+        "license": "WTFPL",
+        "architecture": "x64",
+        "installer_type": "inno",
+        "installer_pattern": "^tsunagi-setup-.*-x86_64\\.exe$",
+        "scope": "machine"
+      }
+    },
+    {
+      "repository": "house-of-vanity/ra2-rs",
+      "name": "Robot Arena 2 RS",
+      "asset_patterns": [
+        "(?i)^ra2-rs.*$"
+      ]
+    },
+    {
+      "repository": "buddy-kit/buddy",
+      "name": "Buddy",
+      "asset_patterns": [
+        "^buddy-.*$"
+      ]
+    },
+    {
+      "repository": "buddy-kit/mod-dota",
+      "name": "Dota 2",
+      "asset_patterns": [
+        "^mod-dota.*$"
+      ],
+      "depends_on": [
+        "buddy-kit/buddy"
+      ]
+    },
+    {
+      "repository": "buddy-kit/mod-ravenswatch",
+      "name": "Ravenswatch",
+      "asset_patterns": [
+        "^mod-ravenswatch.*$"
+      ],
+      "depends_on": [
+        "buddy-kit/buddy"
+      ]
+    }
+  ],
+  "oidc": {
+    "audience": "http://127.0.0.1:8787"
+  }
+}

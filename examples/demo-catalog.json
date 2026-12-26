@@ -1,0 +1,175 @@
+[
+  {
+    "repository": "house-of-vanity/tsunagi",
+    "name": "Tsunagi",
+    "tag": "v2.0.1",
+    "version": "2.0.1",
+    "prerelease": false,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/house-of-vanity/tsunagi/releases/tag/v2.0.1",
+    "winget_identifier": "Hexor.Tsunagi",
+    "depends_on": [],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "tsunagi-setup-2.0.1-x86_64.exe",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/0101010101010101010101010101010101010101010101010101010101010101/tsunagi-setup-2.0.1-x86_64.exe",
+        "sha256": "0101010101010101010101010101010101010101010101010101010101010101",
+        "size": 12831831,
+        "format": "exe",
+        "platform": "windows",
+        "architecture": "x64"
+      },
+      {
+        "name": "tsunagi-linux-x86_64.tar.gz",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/0202020202020202020202020202020202020202020202020202020202020202/tsunagi-linux-x86_64.tar.gz",
+        "sha256": "0202020202020202020202020202020202020202020202020202020202020202",
+        "size": 9710521,
+        "format": "tar.gz",
+        "platform": "linux",
+        "architecture": "x64"
+      },
+      {
+        "name": "tsunagi-macos-aarch64.zip",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/0303030303030303030303030303030303030303030303030303030303030303/tsunagi-macos-aarch64.zip",
+        "sha256": "0303030303030303030303030303030303030303030303030303030303030303",
+        "size": 11450131,
+        "format": "zip",
+        "platform": "macos",
+        "architecture": "arm64"
+      },
+      {
+        "name": "tsunagi-android-2.0.1-arm64-v8a.apk",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/0404040404040404040404040404040404040404040404040404040404040404/tsunagi-android-2.0.1-arm64-v8a.apk",
+        "sha256": "0404040404040404040404040404040404040404040404040404040404040404",
+        "size": 14172314,
+        "format": "apk",
+        "platform": "android",
+        "architecture": "arm64"
+      },
+      {
+        "name": "tsunagi-2.0.1-1-x86_64.pkg.tar.zst",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/tsunagi/v2.0.1/0505050505050505050505050505050505050505050505050505050505050505/tsunagi-2.0.1-1-x86_64.pkg.tar.zst",
+        "sha256": "0505050505050505050505050505050505050505050505050505050505050505",
+        "size": 11120489,
+        "format": "pkg.tar.zst",
+        "platform": "arch",
+        "architecture": "x64"
+      }
+    ]
+  },
+  {
+    "repository": "house-of-vanity/ra2-rs",
+    "name": "Robot Arena 2 RS",
+    "tag": "v1.0.0-rc3",
+    "version": "1.0.0-rc3",
+    "prerelease": true,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/house-of-vanity/ra2-rs/releases/tag/v1.0.0-rc3",
+    "winget_identifier": null,
+    "depends_on": [],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "ra2-rs-windows-x86_64.exe",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/ra2-rs/v1.0.0-rc3/0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b/ra2-rs-windows-x86_64.exe",
+        "sha256": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "size": 38132313,
+        "format": "exe",
+        "platform": "windows",
+        "architecture": "x64"
+      },
+      {
+        "name": "ra2-rs-linux-x86_64.tar.gz",
+        "url": "https://repo.example.invalid/raw/package-hub/house-of-vanity/ra2-rs/v1.0.0-rc3/0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c/ra2-rs-linux-x86_64.tar.gz",
+        "sha256": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+        "size": 44133871,
+        "format": "tar.gz",
+        "platform": "linux",
+        "architecture": "x64"
+      }
+    ]
+  },
+  {
+    "repository": "buddy-kit/buddy",
+    "name": "Buddy",
+    "tag": "v0.1.0",
+    "version": "0.1.0",
+    "prerelease": false,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/buddy-kit/buddy/releases/tag/v0.1.0",
+    "winget_identifier": null,
+    "depends_on": [],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "buddy-setup-0.1.0-x86_64.exe",
+        "url": "https://repo.example.invalid/raw/package-hub/buddy-kit/buddy/v0.1.0/1515151515151515151515151515151515151515151515151515151515151515/buddy-setup-0.1.0-x86_64.exe",
+        "sha256": "1515151515151515151515151515151515151515151515151515151515151515",
+        "size": 22300201,
+        "format": "exe",
+        "platform": "windows",
+        "architecture": "x64"
+      },
+      {
+        "name": "buddy-macos-arm64.dmg",
+        "url": "https://repo.example.invalid/raw/package-hub/buddy-kit/buddy/v0.1.0/1616161616161616161616161616161616161616161616161616161616161616/buddy-macos-arm64.dmg",
+        "sha256": "1616161616161616161616161616161616161616161616161616161616161616",
+        "size": 32149000,
+        "format": "dmg",
+        "platform": "macos",
+        "architecture": "arm64"
+      }
+    ]
+  },
+  {
+    "repository": "buddy-kit/mod-dota",
+    "name": "Dota 2",
+    "tag": "v0.1.0-rc1",
+    "version": "0.1.0-rc1",
+    "prerelease": true,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/buddy-kit/mod-dota/releases/tag/v0.1.0-rc1",
+    "winget_identifier": null,
+    "depends_on": [
+      "buddy-kit/buddy"
+    ],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "mod-dota-windows-x86_64.zip",
+        "url": "https://repo.example.invalid/raw/package-hub/buddy-kit/mod-dota/v0.1.0-rc1/1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f/mod-dota-windows-x86_64.zip",
+        "sha256": "1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f",
+        "size": 12341234,
+        "format": "zip",
+        "platform": "windows",
+        "architecture": "x64"
+      }
+    ]
+  },
+  {
+    "repository": "buddy-kit/mod-ravenswatch",
+    "name": "Ravenswatch",
+    "tag": "v0.1.0",
+    "version": "0.1.0",
+    "prerelease": false,
+    "published_at": "2026-12-26T11:00:00Z",
+    "source_url": "https://github.com/buddy-kit/mod-ravenswatch/releases/tag/v0.1.0",
+    "winget_identifier": null,
+    "depends_on": [
+      "buddy-kit/buddy"
+    ],
+    "icon_url": null,
+    "artifacts": [
+      {
+        "name": "mod-ravenswatch-linux-x86_64.tar.gz",
+        "url": "https://repo.example.invalid/raw/package-hub/buddy-kit/mod-ravenswatch/v0.1.0/2929292929292929292929292929292929292929292929292929292929292929/mod-ravenswatch-linux-x86_64.tar.gz",
+        "sha256": "2929292929292929292929292929292929292929292929292929292929292929",
+        "size": 16120362,
+        "format": "tar.gz",
+        "platform": "linux",
+        "architecture": "x64"
+      }
+    ]
+  }
+]

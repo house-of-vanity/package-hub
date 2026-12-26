@@ -1,0 +1,81 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Artifact {
+    pub name: String,
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+    pub format: String,
+    pub platform: String,
+    pub architecture: String,
+    // A forge asset ID is used to recognize already-imported immutable assets.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub asset_id: Option<u64>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Release {
+    pub repository: String,
+    pub name: String,
+    pub tag: String,
+    pub version: String,
+    pub prerelease: bool,
+    pub published_at: String,
+    pub source_url: String,
+    pub artifacts: Vec<Artifact>,
+    pub winget_identifier: Option<String>,
+    #[serde(default)]
+    pub icon_url: Option<String>,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
+}
+pub fn artifact_labels(name: &str) -> (String, String, String) {
+    let n = name.to_ascii_lowercase();
+    let format = [
+        "pkg.tar.zst",
+        "tar.gz",
+        "tar.xz",
+        "tar.bz2",
+        "appimage",
+        "dmg",
+        "apk",
+        "exe",
+        "msi",
+        "deb",
+        "rpm",
+        "zip",
+        "pkg",
+        "wasm",
+    ]
+    .iter()
+    .find(|ext| n.ends_with(&format!(".{ext}")))
+    .copied()
+    .unwrap_or("binary");
+    let platform = if format == "apk" || n.contains("android") {
+        "android"
+    } else if matches!(format, "exe" | "msi") || n.contains("windows") {
+        "windows"
+    } else if format == "dmg" || n.contains("macos") || n.contains("darwin") {
+        "macos"
+    } else if n.contains("freebsd") || format == "pkg" {
+        "freebsd"
+    } else if format == "pkg.tar.zst" {
+        "arch"
+    } else if n.contains("linux") || matches!(format, "deb" | "rpm" | "appimage") {
+        "linux"
+    } else {
+        "other"
+    };
+    let arch = if n.contains("arm64") || n.contains("aarch64") {
+        "arm64"
+    } else if n.contains("x86_64") || n.contains("amd64") || n.contains("x64") {
+        "x64"
+    } else if n.contains("armv7") {
+        "armv7"
+    } else if n.contains("i686") || n.contains("x86") {
+        "x86"
+    } else {
+        "unspecified"
+    };
+    (format.into(), platform.into(), arch.into())
+}

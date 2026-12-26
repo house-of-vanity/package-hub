@@ -1,0 +1,85 @@
+name: Rust binaries
+
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        description: JSON include matrix with runner, target and artifact per platform
+        type: string
+        required: true
+      toolchain:
+        description: Rust toolchain version
+        type: string
+        default: stable
+      package:
+        description: Optional workspace package name
+        type: string
+        default: ''
+      binary:
+        description: Cargo binary target
+        type: string
+        required: true
+      test:
+        description: Run release-profile tests (only native executable targets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    if: github.event.deleted != true && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    env:
+      CARGO_NET_RETRY: '5'
+      CARGO_TERM_COLOR: always
+      TARGET: ${{ matrix.target }}
+      BINARY: ${{ inputs.binary }}
+      PACKAGE: ${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          key: ${{ inputs.toolchain }}-${{ matrix.target }}
+      - name: Test
+        if: inputs.test
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -n "$PACKAGE" ]]; then args+=(-p "$PACKAGE"); fi
+          cargo test --release --locked --target "$TARGET" "${args[@]}"
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[A-Za-z0-9_.-]+$ && "$BINARY" =~ ^[A-Za-z0-9_.-]+$ ]]
+          [[ "$TARGET" != '.' && "$TARGET" != '..' && "$BINARY" != '.' && "$BINARY" != '..' ]]
+          [[ "$BINARY" != -* && "$TARGET" != -* ]]
+          args=()
+          if [[ -n "$PACKAGE" ]]; then args+=(-p "$PACKAGE"); fi
+          cargo build --release --locked --target "$TARGET" --bin "$BINARY" "${args[@]}"
+          suffix=""
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=".exe"; fi
+          mkdir -p hub-artifact
+          cp "target/$TARGET/release/$BINARY$suffix" hub-artifact/
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: hub-artifact/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

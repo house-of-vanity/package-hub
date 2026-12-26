@@ -1,0 +1,120 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_NET_RETRY: '5'
+  CARGO_TERM_COLOR: always
+  IMAGE: docker.io/ultradesu/package-hub
+
+jobs:
+  test:
+    name: Test
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+          [[ ${#GITHUB_REF_NAME} -le 128 ]]
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.100.0'
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Test
+        run: cargo test --locked
+
+  publish:
+    name: Publish image
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Check version is new
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME in Actions secrets}"
+          : "${DOCKERHUB_TOKEN:?Set DOCKERHUB_TOKEN in Actions secrets}"
+          repository="${IMAGE#docker.io/}"
+          ref="$IMAGE:$GITHUB_REF_NAME"
+          # Authenticate against Docker Hub's registry API; never interpret an
+          # authentication or connection error as an absent image.
+          if ! token=$(curl --silent --show-error --fail --retry 2 --connect-timeout 10 --max-time 30 \
+            --user "$DOCKERHUB_USERNAME:$DOCKERHUB_TOKEN" --get \
+            --data-urlencode 'service=registry.docker.io' \
+            --data-urlencode "scope=repository:$repository:pull,push" \
+            https://auth.docker.io/token | jq -er '(.token // .access_token) | select(type=="string" and length>0)'); then
+            echo '::error::Cannot obtain Docker Hub registry token. Verify the account and repository read/write permissions.'
+            exit 1
+          fi
+          printf '::add-mask::%s\n' "$token"
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          if ! status=$(curl --silent --show-error --retry 2 --connect-timeout 10 --max-time 30 \
+            -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+            -o "$body" -w '%{http_code}' \
+            "https://registry-1.docker.io/v2/$repository/manifests/$GITHUB_REF_NAME"); then
+            echo "::error::Cannot check $ref due to a network error. refusing to replace a tag."
+            exit 1
+          fi
+          case "$status" in
+            200) echo "::error::Image $ref was already published; create a new release tag."; exit 1 ;;
+            404)
+              # A registry-generated MANIFEST_UNKNOWN/NAME_UNKNOWN is a
+              # confirmed absence; arbitrary proxy 404 pages are not.
+              if ! jq -e '(.errors // []) | length > 0 and all(.[]; .code == "MANIFEST_UNKNOWN" or .code == "NAME_UNKNOWN")' "$body" >/dev/null 2>&1; then
+                echo "::error::Docker Hub returned an unrecognized 404 for $ref; refusing to replace a tag."
+                exit 1
+              fi ;;
+            401|403)
+              echo "::error::Docker Hub denied access to $ref (HTTP $status). Verify credentials and read/write permissions."
+              exit 1 ;;
+            *)
+              echo "::error::Cannot establish that $ref is absent (HTTP $status). Refusing to replace a tag."
+              exit 1 ;;
+          esac
+      - name: Publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.ref_name }}
+          labels: |
+            org.opencontainers.image.title=Package Hub
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+          cache-from: type=gha,scope=package-hub-amd64
+          cache-to: type=gha,mode=max,scope=package-hub-amd64

@@ -1,0 +1,283 @@
+mod config;
+mod import;
+mod model;
+mod oidc;
+mod remote;
+mod store;
+mod winget;
+
+use crate::{config::Config, import::Hub, model::Release, store::Store};
+use anyhow::{Context, Result, ensure};
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, State},
+    http::{HeaderMap, StatusCode},
+    response::{Html, IntoResponse, Response},
+    routing::{get, post},
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::time::Duration;
+
+pub async fn public_releases(hub: &Hub) -> Vec<Release> {
+    let mut output = Vec::new();
+    for mut r in hub.db.all().await {
+        let Some(source) = hub.cfg.source(&r.repository) else {
+            continue;
+        };
+        // Config is authoritative for visibility. Protect against stale cache or removed policies.
+        if remote::validate_release(&hub.cfg, &r).is_err() {
+            continue;
+        }
+        r.artifacts.retain(|a| source.matches(&a.name));
+        if r.artifacts.is_empty() {
+            continue;
+        }
+        r.name = source.name.clone().unwrap_or_else(|| {
+            r.repository
+                .split('/')
+                .next_back()
+                .unwrap_or("Package")
+                .into()
+        });
+        r.icon_url = source.icon_url.clone();
+        r.depends_on = source.depends_on.clone();
+        r.winget_identifier = source
+            .winget
+            .as_ref()
+            .filter(|w| winget::installer(w, &r).is_some())
+            .map(|w| w.identifier.clone());
+        output.push(r);
+    }
+    output.sort_by(|a, b| {
+        a.repository.cmp(&b.repository).then_with(|| {
+            semver::Version::parse(&b.version)
+                .ok()
+                .cmp(&semver::Version::parse(&a.version).ok())
+        })
+    });
+    output
+}
+async fn catalog(State(hub): State<Hub>) -> Json<Value> {
+    let releases = public_releases(&hub).await;
+    let sync = hub.sync.read().await;
+    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on})).collect();
+    Json(json!({"instance":{
+        "version":env!("CARGO_PKG_VERSION"),
+        "source_count":hub.cfg.sources.len(),
+        "release_count":releases.len(),
+        "artifact_count":releases.iter().map(|r|r.artifacts.len()).sum::<usize>(),
+        "last_successful_sync":sync.last_successful_sync,
+        "status":sync.status,
+        "winget_source_url":format!("{}/winget",hub.cfg.public_base_url.trim_end_matches('/'))
+    },"projects":projects,"releases":releases}))
+}
+async fn home() -> Html<&'static str> {
+    Html(include_str!("../static/index.html"))
+}
+async fn health() -> Json<Value> {
+    Json(json!({"status":"ok"}))
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Publish {
+    repository: String,
+    tag: String,
+}
+async fn publish(State(hub): State<Hub>, headers: HeaderMap, Json(p): Json<Publish>) -> Response {
+    if hub.sync.read().await.status == "demo" {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let auth = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "));
+    let Some(token) = auth else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error":"OIDC bearer token required"})),
+        )
+            .into_response();
+    };
+    if oidc::validate(token, &hub.cfg, &p.repository, &p.tag)
+        .await
+        .is_err()
+    {
+        return (
+            StatusCode::FORBIDDEN,
+            Json(json!({"error":"OIDC caller not authorized"})),
+        )
+            .into_response();
+    }
+    // Return success only after this exact release's verified remote index commit.
+    match hub.import_tag(&p.repository, &p.tag).await {
+        Ok(changed) => {
+            Json(json!({"status":if changed {"published"} else {"unchanged"}})).into_response()
+        }
+        Err(_) => {
+            tracing::warn!(repository=%p.repository,tag=%p.tag,"triggered import failed; retry or poll");
+            (
+                StatusCode::BAD_GATEWAY,
+                Json(json!({"error":"publication failed; retry this tag"})),
+            )
+                .into_response()
+        }
+    }
+}
+fn app(hub: Hub) -> Router {
+    Router::new()
+        .route("/", get(home))
+        .route("/healthz", get(health))
+        .route("/readyz", get(health))
+        .route("/api/v1/catalog", get(catalog))
+        .route("/api/v1/releases", post(publish))
+        .route("/winget/information", get(winget::information))
+        .route("/winget/manifestSearch", post(winget::search))
+        .route("/winget/packageManifests/{id}", get(winget::manifest))
+        .layer(DefaultBodyLimit::max(64 * 1024))
+        .with_state(hub)
+}
+#[tokio::main]
+async fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "package_hub=info".into()),
+        )
+        .init();
+    let cfg = Config::load()?;
+    let listener = tokio::net::TcpListener::bind(&cfg.listen)
+        .await
+        .context("listen")?;
+    let demo = std::env::var("PACKAGE_HUB_DEMO_CATALOG").ok();
+    let db = Store::open(&cfg.state_dir).await?;
+    let hub = Hub::new(cfg, db)?;
+    if let Some(path) = demo {
+        ensure!(
+            listener.local_addr()?.ip().is_loopback(),
+            "demo catalog can only be served on loopback"
+        );
+        let sample: Vec<Release> = serde_json::from_slice(&tokio::fs::read(path).await?)?;
+        for release in &sample {
+            remote::validate_release(&hub.cfg, release)?;
+        }
+        hub.db.replace_all(sample).await?;
+        hub.sync.write().await.status = "demo";
+    } else {
+        let poll = hub.clone();
+        tokio::spawn(async move {
+            let mut interval =
+                tokio::time::interval(Duration::from_secs(poll.cfg.poll_interval_secs));
+            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                interval.tick().await;
+                poll.poll().await;
+            }
+        });
+    }
+    tracing::info!(address=%listener.local_addr()?,"Package Hub listening");
+    axum::serve(listener, app(hub))
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::Artifact;
+    #[tokio::test]
+    async fn actual_http_catalog_and_winget_contract() {
+        let temp = tempfile::tempdir().unwrap();
+        let cfg:Config=serde_json::from_value(json!({
+            "public_base_url":"https://pkg.example","state_dir":temp.path(),"storage":{"base_url":"https://repo.example/raw","prefix":"package-hub"},
+            "sources":[{"repository":"org/repo","asset_patterns":["^app\\.exe$"],"winget":{"identifier":"Hexor.App","name":"Example App","publisher":"Hexor","license":"MIT","architecture":"x64","installer_type":"inno","installer_pattern":"^app\\.exe$"}}],
+            "oidc":{"audience":"https://pkg.example"}
+        })).unwrap();
+        cfg.validate().unwrap();
+        let db = Store::open(temp.path()).await.unwrap();
+        let sha = "a".repeat(64);
+        let release = Release {
+            repository: "org/repo".into(),
+            name: "Example".into(),
+            tag: "v1.0.0".into(),
+            version: "1.0.0".into(),
+            prerelease: false,
+            published_at: "".into(),
+            source_url: "https://github.com/org/repo/releases/tag/v1.0.0".into(),
+            winget_identifier: None,
+            icon_url: None,
+            depends_on: vec![],
+            artifacts: vec![Artifact {
+                name: "app.exe".into(),
+                url: format!("https://repo.example/raw/package-hub/org/repo/v1.0.0/{sha}/app.exe"),
+                sha256: sha.clone(),
+                size: 3,
+                format: "exe".into(),
+                platform: "windows".into(),
+                architecture: "x64".into(),
+                asset_id: Some(1),
+            }],
+        };
+        db.replace_all(vec![release]).await.unwrap();
+        let hub = Hub::new(cfg, db).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move { axum::serve(listener, app(hub)).await.unwrap() });
+        let client = reqwest::Client::new();
+        let base = format!("http://{addr}");
+        let info: Value = client
+            .get(format!("{base}/winget/information"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(info["Data"]["ServerSupportedVersions"][0], "1.0.0");
+        let search:Value=client.post(format!("{base}/winget/manifestSearch")).header("Version","1.0.0")
+            .json(&json!({"Inclusions":[{"PackageMatchField":"PackageIdentifier","RequestMatch":{"KeyWord":"Hexor.App","MatchType":"CaseInsensitive"}}]}))
+            .send().await.unwrap().json().await.unwrap();
+        assert_eq!(search["Data"][0]["PackageIdentifier"], "Hexor.App");
+        let empty = client
+            .post(format!("{base}/winget/manifestSearch"))
+            .json(&json!({"Query":{"KeyWord":"nothing","MatchType":"Exact"}}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(empty.status(), StatusCode::NO_CONTENT);
+        let manifest: Value = client
+            .get(format!(
+                "{base}/winget/packageManifests/Hexor.App?Version=1.0.0"
+            ))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(
+            manifest["Data"]["Versions"][0]["Installers"][0]["InstallerSha256"],
+            sha.to_uppercase()
+        );
+        let catalog: Value = client
+            .get(format!("{base}/api/v1/catalog"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(catalog["instance"]["artifact_count"], 1);
+        let unauthorized = client
+            .post(format!("{base}/api/v1/releases"))
+            .json(&json!({"repository":"org/repo","tag":"v1.0.0"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(unauthorized.status(), StatusCode::UNAUTHORIZED);
+        server.abort();
+    }
+}
