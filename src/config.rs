@@ -30,6 +30,8 @@ pub struct Config {
 pub struct ContainerConfig {
     pub image: String,
     pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
     pub source_url: String,
     #[serde(default)]
     pub depends_on: Vec<String>,
@@ -66,6 +68,8 @@ pub struct Source {
     pub api_base_url: Option<String>,
     #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
     #[serde(default)]
     pub icon_url: Option<String>,
     #[serde(default)]
@@ -370,6 +374,12 @@ impl Config {
                 !source.asset_patterns.is_empty(),
                 "explicit asset allowlist required"
             );
+            if let Some(description) = &source.description {
+                ensure!(
+                    !description.trim().is_empty() && description.chars().count() <= 240,
+                    "invalid package description"
+                );
+            }
             if let Some(icon) = &source.icon_url {
                 valid_url(icon, false)?;
             }
@@ -457,6 +467,12 @@ impl Config {
                 images.insert(&container.image),
                 "duplicate Docker Hub image"
             );
+            if let Some(description) = &container.description {
+                ensure!(
+                    !description.trim().is_empty() && description.chars().count() <= 240,
+                    "invalid container description"
+                );
+            }
             valid_url(&container.source_url, false)?;
             ensure!(
                 container.depends_on.iter().all(|r| valid_repository(r)),

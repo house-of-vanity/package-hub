@@ -6,6 +6,8 @@ use std::time::Duration;
 #[derive(Clone, Debug, Serialize)]
 pub struct ContainerInfo {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub image: String,
     pub source_url: String,
     pub depends_on: Vec<String>,
@@ -21,6 +23,7 @@ impl ContainerInfo {
     pub fn initial(c: &ContainerConfig) -> Self {
         Self {
             name: c.name.clone(),
+            description: c.description.clone(),
             image: c.image.clone(),
             source_url: c.source_url.clone(),
             depends_on: c.depends_on.clone(),

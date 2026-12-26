@@ -155,7 +155,7 @@ async fn catalog(State(hub): State<Hub>) -> Json<Value> {
     let releases = public_releases(&hub).await;
     let sync = hub.sync.read().await;
     let containers = hub.containers.read().await.clone();
-    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| !(m.platform=="arch" && s.pacman_publish.is_some())).filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
+    let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"description":s.description.as_ref().or_else(||s.winget.as_ref().and_then(|w|w.short_description.as_ref())),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| !(m.platform=="arch" && s.pacman_publish.is_some())).filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
     Json(json!({"instance":{
         "version":env!("CARGO_PKG_VERSION"),
         "source_count":hub.cfg.sources.len(),

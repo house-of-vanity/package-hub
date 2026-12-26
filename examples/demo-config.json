@@ -88,7 +88,8 @@
           "format": "deb",
           "install_command": "sudo apt install ./{asset}"
         }
-      ]
+      ],
+      "description": "Self-managed peer-to-peer overlay network."
     },
     {
       "repository": "house-of-vanity/ra2-rs",
@@ -107,7 +108,8 @@
           "include_prereleases": true,
           "prerelease_only": true
         }
-      ]
+      ],
+      "description": "Open-source Robot Arena 2 engine written in Rust."
     },
     {
       "repository": "buddy-kit/buddy",
@@ -135,7 +137,8 @@
             "Download and open the DMG, then drag Buddy into Applications."
           ]
         }
-      ]
+      ],
+      "description": "Native game companion platform and plugin SDK."
     },
     {
       "repository": "buddy-kit/mod-dota",
@@ -145,7 +148,8 @@
       ],
       "depends_on": [
         "buddy-kit/buddy"
-      ]
+      ],
+      "description": "Dota 2 match review and game companion for Buddy."
     },
     {
       "repository": "buddy-kit/mod-ravenswatch",
@@ -155,7 +159,8 @@
       ],
       "depends_on": [
         "buddy-kit/buddy"
-      ]
+      ],
+      "description": "Ravenswatch run history and game companion for Buddy."
     },
     {
       "repository": "Furumi/furumi_android",
@@ -175,14 +180,16 @@
           ],
           "source_url": "https://fdroid.hexor.cy/"
         }
-      ]
+      ],
+      "description": "Android player for your Furumi music library."
     },
     {
       "repository": "Furumi-stack/furumi-tui",
       "name": "Furumi TUI",
       "asset_patterns": [
         "^furumi-.*$"
-      ]
+      ],
+      "description": "Cross-platform terminal music player with peer-to-peer libraries."
     }
   ],
   "oidc": {
@@ -193,7 +200,8 @@
       "image": "ultradesu/furumusic",
       "name": "Furumusic Server",
       "source_url": "https://hub.docker.com/r/ultradesu/furumusic",
-      "depends_on": []
+      "depends_on": [],
+      "description": "Furumusic music server."
     }
   ]
 }

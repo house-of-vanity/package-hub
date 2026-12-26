@@ -85,6 +85,7 @@ extensions; an OIDC workflow identity is not GitHub API access.
 - import_history: false by default; imports newest stable and newest preview
   from the first release page, then reconciles new releases. true traverses
   the configured bounded history_pages.
+- description: optional short package or container description (up to 240 characters), shown in the storefront.
 - icon_url: optional explicit HTTPS image; rendered by browser, never fetched
   by service. depends_on: optional list of repository IDs for visual grouping.
 - winget: optional explicit installer metadata. No installer is inferred from
