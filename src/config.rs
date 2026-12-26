@@ -23,6 +23,8 @@ pub struct Config {
     pub sources: Vec<Source>,
     #[serde(default)]
     pub containers: Vec<ContainerConfig>,
+    #[serde(default)]
+    pub applications: Vec<crate::apps::ApplicationConfig>,
     pub oidc: Oidc,
 }
 #[derive(Clone, Debug, Deserialize)]
@@ -88,6 +90,13 @@ pub struct Source {
     pub install_methods: Vec<InstallMethod>,
     #[serde(default)]
     pub pacman_publish: Option<PacmanPublish>,
+    /// Optional explicit application and component mapping for this import source.
+    #[serde(default)]
+    pub application: Option<String>,
+    #[serde(default)]
+    pub component: Option<String>,
+    #[serde(default)]
+    pub artifact_components: Vec<crate::apps::ArtifactRule>,
 }
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -137,6 +146,9 @@ pub struct InstallMethod {
     pub include_prereleases: bool,
     #[serde(default)]
     pub prerelease_only: bool,
+    /// Relative component IDs within an explicitly mapped application.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<String>,
 }
 impl InstallMethod {
     pub fn canonical(&self) -> Self {
@@ -305,7 +317,7 @@ pub fn valid_url(s: &str, allow_http_loopback: bool) -> Result<Url> {
     );
     Ok(url)
 }
-fn check_pattern(pattern: &str) -> Result<()> {
+pub(crate) fn check_pattern(pattern: &str) -> Result<()> {
     let p = pattern.strip_prefix("(?i)").unwrap_or(pattern);
     ensure!(
         p.starts_with('^') && p.ends_with('$'),
@@ -479,6 +491,7 @@ impl Config {
                 "invalid container dependency"
             );
         }
+        crate::apps::validate(self)?;
         for trust in &self.oidc.trusted {
             ensure!(
                 self.sources

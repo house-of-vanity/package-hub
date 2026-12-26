@@ -1,3 +1,4 @@
+mod apps;
 mod config;
 mod containers;
 mod import;
@@ -20,7 +21,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::time::Duration;
 
-fn release_install_methods(
+pub(crate) fn release_install_methods(
     hub: &Hub,
     r: &Release,
     source: &config::Source,
@@ -101,6 +102,7 @@ fn release_install_methods(
             asset_pattern: Some(w.installer_pattern.clone()),
             include_prereleases: w.include_prereleases,
             prerelease_only: false,
+            components: vec![],
         });
     }
     methods
@@ -117,6 +119,11 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
         }
         r.artifacts.retain(|a| source.matches(&a.name));
         for artifact in &mut r.artifacts {
+            if artifact.architecture == "unspecified"
+                && crate::model::artifact_labels(&artifact.name).2 == "armhf"
+            {
+                artifact.architecture = "armhf".into();
+            }
             if artifact.format == "deb" {
                 artifact.platform = "debian".into();
             }
@@ -153,6 +160,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
 }
 async fn catalog(State(hub): State<Hub>) -> Json<Value> {
     let releases = public_releases(&hub).await;
+    let applications = apps::applications(&hub, &releases);
     let sync = hub.sync.read().await;
     let containers = hub.containers.read().await.clone();
     let projects:Vec<_> = hub.cfg.sources.iter().map(|s| json!({"repository":s.repository,"name":s.name.as_deref().unwrap_or_else(||s.repository.split('/').next_back().unwrap_or("Package")),"source_url":s.home(),"description":s.description.as_ref().or_else(||s.winget.as_ref().and_then(|w|w.short_description.as_ref())),"icon_url":s.icon_url,"depends_on":s.depends_on,"install_methods":s.install_methods.iter().filter(|m| !(m.platform=="arch" && s.pacman_publish.is_some())).filter(|m| m.install_command.as_ref().is_none_or(|c| !c.contains("{asset}"))).map(config::InstallMethod::canonical).collect::<Vec<_>>()})).collect();
@@ -164,7 +172,7 @@ async fn catalog(State(hub): State<Hub>) -> Json<Value> {
         "last_successful_sync":sync.last_successful_sync,
         "status":sync.status,
         "winget_source_url":format!("{}/winget",hub.cfg.public_base_url.trim_end_matches('/'))
-    },"projects":projects,"releases":releases,"containers":containers}))
+    },"projects":projects,"releases":releases,"containers":containers,"component_schema":1,"applications":applications}))
 }
 async fn home() -> Html<&'static str> {
     Html(include_str!("../static/index.html"))

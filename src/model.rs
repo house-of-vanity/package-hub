@@ -78,6 +78,8 @@ pub fn artifact_labels(name: &str) -> (String, String, String) {
         "arm64"
     } else if n.contains("x86_64") || n.contains("amd64") || n.contains("x64") {
         "x64"
+    } else if n.contains("armhf") {
+        "armhf"
     } else if n.contains("armv7") {
         "armv7"
     } else if n.contains("i686") || n.contains("x86") {
@@ -92,6 +94,7 @@ mod tests {
     use super::*;
     #[test]
     fn native_package_platforms_are_distinct() {
+        assert_eq!(artifact_labels("tsunagi_2.0.1_armhf.deb").2, "armhf");
         assert_eq!(artifact_labels("tsunagi-gui_2.0.1_amd64.deb").1, "debian");
         assert_eq!(
             artifact_labels("tsunagi-linux-x86_64-2.0.1.tar.gz").1,

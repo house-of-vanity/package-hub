@@ -86,6 +86,7 @@ extensions; an OIDC workflow identity is not GitHub API access.
   from the first release page, then reconciles new releases. true traverses
   the configured bounded history_pages.
 - description: optional short package or container description (up to 240 characters), shown in the storefront.
+- applications, source application/component, artifact_components and install method components: optional declarative [application/component catalog](docs/components.md). Old sources remain single-component applications, and existing release records and WinGet manifests stay compatible.
 - icon_url: optional explicit HTTPS image; rendered by browser, never fetched
   by service. depends_on: optional list of repository IDs for visual grouping.
 - winget: optional explicit installer metadata. No installer is inferred from

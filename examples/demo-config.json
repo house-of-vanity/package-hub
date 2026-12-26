@@ -31,7 +31,10 @@
             "brew tap house-of-vanity/tap"
           ],
           "install_command": "brew install --cask tsunagi-gui",
-          "source_url": "https://github.com/house-of-vanity/homebrew-tap"
+          "source_url": "https://github.com/house-of-vanity/homebrew-tap",
+          "components": [
+            "gui"
+          ]
         },
         {
           "platform": "arch",
@@ -47,7 +50,10 @@
           ],
           "install_command": "sudo pacman -Syu tsunagi-gui",
           "source_url": "https://repo.hexor.cy/repos/hexor-pacman/public.key",
-          "include_prereleases": true
+          "include_prereleases": true,
+          "components": [
+            "gui"
+          ]
         },
         {
           "platform": "android",
@@ -55,7 +61,11 @@
           "setup_lines": [
             "Add the repository using the QR code on the linked F-Droid catalog."
           ],
-          "source_url": "https://fdroid.hexor.cy/"
+          "source_url": "https://fdroid.hexor.cy/",
+          "components": [
+            "agent",
+            "gui"
+          ]
         },
         {
           "platform": "debian",
@@ -67,7 +77,10 @@
             "sudo apt update"
           ],
           "install_command": "sudo apt install tsunagi",
-          "source_url": "https://repo.hexor.cy/repos/hexor-apt"
+          "source_url": "https://repo.hexor.cy/repos/hexor-apt",
+          "components": [
+            "agent"
+          ]
         },
         {
           "platform": "debian",
@@ -79,17 +92,137 @@
             "sudo apt update"
           ],
           "install_command": "sudo apt install tsunagi-gui",
-          "source_url": "https://repo.hexor.cy/repos/hexor-apt"
+          "source_url": "https://repo.hexor.cy/repos/hexor-apt",
+          "components": [
+            "gui"
+          ]
         },
         {
           "platform": "debian",
           "label": "Debian / Ubuntu · local DEB",
           "asset_pattern": "^tsunagi-gui_.*_amd64\\.deb$",
           "format": "deb",
-          "install_command": "sudo apt install ./{asset}"
+          "install_command": "sudo apt install ./{asset}",
+          "components": [
+            "gui"
+          ]
         }
       ],
-      "description": "Self-managed peer-to-peer overlay network."
+      "description": "Self-managed peer-to-peer overlay network.",
+      "application": "tsunagi",
+      "artifact_components": [
+        {
+          "asset_pattern": "^tsunagi-setup-[0-9][0-9A-Za-z.+~-]*-x86_64\\.exe$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "One installer: select Agent only or Agent + desktop GUI."
+        },
+        {
+          "asset_pattern": "^tsunagi-windows-x86_64-[0-9][0-9A-Za-z.+~-]*\\.zip$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Portable bundle contains agent and desktop tray."
+        },
+        {
+          "asset_pattern": "^tsunagi-macos-aarch64-[0-9][0-9A-Za-z.+~-]*\\.tar\\.gz$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Apple Silicon bundle contains agent, tray and app."
+        },
+        {
+          "asset_pattern": "^tsunagi-linux-x86_64-[0-9][0-9A-Za-z.+~-]*\\.tar\\.gz$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Contains agent and desktop tray; see INSTALL.md for launcher setup."
+        },
+        {
+          "asset_pattern": "^tsunagi-android-[0-9][0-9A-Za-z.+~-]*-arm64-v8a\\.apk$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Android app includes its native VPN agent; no separate install."
+        },
+        {
+          "asset_pattern": "^tsunagi-gui_[0-9][0-9A-Za-z.+~-]*_amd64\\.deb$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Includes agent; Conflicts/Replaces/Provides the standalone headless package."
+        },
+        {
+          "asset_pattern": "^tsunagi-gui-[0-9][0-9A-Za-z.+~-]*-[1-9][0-9]*-x86_64\\.pkg\\.tar\\.zst$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "tag_pattern": "^v1\\.0\\.3-rc1$",
+          "note": "This historical GUI package bundles and replaces the agent."
+        },
+        {
+          "asset_pattern": "^tsunagi-gui-[0-9][0-9A-Za-z.+~-]*-[1-9][0-9]*-x86_64\\.pkg\\.tar\\.zst$",
+          "provides": [
+            "gui"
+          ],
+          "tag_pattern": "^v2\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$",
+          "native_dependencies": [
+            {
+              "application": "tsunagi",
+              "component": "agent"
+            }
+          ],
+          "note": "Tray-only package. Pacman resolves the matching agent version."
+        },
+        {
+          "asset_pattern": "^tsunagi-[0-9][0-9A-Za-z.+~-]*-[1-9][0-9]*-(?:x86_64|aarch64|armv7h)\\.pkg\\.tar\\.zst$",
+          "provides": [
+            "agent"
+          ]
+        },
+        {
+          "asset_pattern": "^tsunagi_[0-9][0-9A-Za-z.+~-]*_(?:amd64|arm64|armhf)\\.deb$",
+          "provides": [
+            "agent"
+          ]
+        },
+        {
+          "asset_pattern": "^tsunagi-linux-(?:aarch64|armv7)-[0-9][0-9A-Za-z.+~-]*\\.tar\\.gz$",
+          "provides": [
+            "agent"
+          ]
+        },
+        {
+          "asset_pattern": "^tsunagi-freebsd-(?:aarch64|arm64|amd64)-[0-9][0-9A-Za-z.+~-]*\\.(?:pkg|tar\\.gz)$",
+          "provides": [
+            "agent"
+          ]
+        },
+        {
+          "asset_pattern": "^tsunagi-linux-x86_64\\.tar\\.gz$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Synthetic demo bundle."
+        },
+        {
+          "asset_pattern": "^tsunagi-macos-aarch64\\.zip$",
+          "provides": [
+            "agent",
+            "gui"
+          ],
+          "note": "Synthetic demo bundle."
+        }
+      ]
     },
     {
       "repository": "house-of-vanity/ra2-rs",
@@ -138,7 +271,9 @@
           ]
         }
       ],
-      "description": "Native game companion platform and plugin SDK."
+      "description": "Native game companion platform and plugin SDK.",
+      "application": "buddy",
+      "component": "platform"
     },
     {
       "repository": "buddy-kit/mod-dota",
@@ -149,7 +284,9 @@
       "depends_on": [
         "buddy-kit/buddy"
       ],
-      "description": "Dota 2 match review and game companion for Buddy."
+      "description": "Dota 2 match review and game companion for Buddy.",
+      "application": "buddy",
+      "component": "dota2"
     },
     {
       "repository": "buddy-kit/mod-ravenswatch",
@@ -160,7 +297,9 @@
       "depends_on": [
         "buddy-kit/buddy"
       ],
-      "description": "Ravenswatch run history and game companion for Buddy."
+      "description": "Ravenswatch run history and game companion for Buddy.",
+      "application": "buddy",
+      "component": "ravenswatch"
     },
     {
       "repository": "Furumi/furumi_android",
@@ -202,6 +341,73 @@
       "source_url": "https://hub.docker.com/r/ultradesu/furumusic",
       "depends_on": [],
       "description": "Furumusic music server."
+    }
+  ],
+  "applications": [
+    {
+      "id": "tsunagi",
+      "name": "Tsunagi",
+      "description": "Self-managed peer-to-peer overlay network.",
+      "icon_url": "https://raw.githubusercontent.com/house-of-vanity/tsunagi/master/dist/linux/tsunagi.svg",
+      "primary_component": "agent",
+      "components": [
+        {
+          "id": "agent",
+          "name": "Agent",
+          "description": "Private mesh networking service and command-line client."
+        },
+        {
+          "id": "gui",
+          "name": "GUI",
+          "description": "Desktop tray, chat and mobile interface. Some packages include Agent.",
+          "requires": [
+            {
+              "application": "tsunagi",
+              "component": "agent",
+              "same_version": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "buddy",
+      "name": "Buddy",
+      "description": "Native game companion platform and independently versioned game integrations.",
+      "icon_url": "https://raw.githubusercontent.com/buddy-kit/buddy/main/site/favicon.svg",
+      "primary_component": "platform",
+      "components": [
+        {
+          "id": "platform",
+          "name": "Platform",
+          "description": "Native game companion platform and plugin SDK.",
+          "icon_url": "https://raw.githubusercontent.com/buddy-kit/buddy/main/site/favicon.svg"
+        },
+        {
+          "id": "dota2",
+          "name": "Dota 2",
+          "description": "Dota 2 match review and game companion for Buddy.",
+          "icon_url": "https://raw.githubusercontent.com/buddy-kit/mod-dota/main/packaging/assets/dk2b-128.png",
+          "requires": [
+            {
+              "application": "buddy",
+              "component": "platform"
+            }
+          ]
+        },
+        {
+          "id": "ravenswatch",
+          "name": "Ravenswatch",
+          "description": "Ravenswatch run history and game companion for Buddy.",
+          "icon_url": "https://raw.githubusercontent.com/buddy-kit/mod-ravenswatch/main/data/app-icon.png",
+          "requires": [
+            {
+              "application": "buddy",
+              "component": "platform"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
