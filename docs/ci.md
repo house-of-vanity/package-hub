@@ -1,12 +1,13 @@
 # Release automation
 
-The Package Hub image ships to Docker Hub on tags such as `v0.1.0`. No
-branch builds, no mutable `latest` tag. Deploy the exact version in HomeLab.
-The versioned container is `docker.io/ultradesu/package-hub:v0.1.0` (Linux
-amd64). Configure GitHub Actions secrets `DOCKERHUB_USERNAME` and
+The Package Hub image ships to Docker Hub only on version tags such as `v0.1.1`.
+Every successful build publishes the same image under its immutable version tag
+and mutable `latest`; HomeLab deploys `docker.io/ultradesu/package-hub:latest`
+(Linux amd64) with `imagePullPolicy: Always`. Existing pods must be restarted
+(or rolled out) to pull a newer digest. Configure GitHub Actions secrets `DOCKERHUB_USERNAME` and
 `DOCKERHUB_TOKEN` with read/write access to this Docker Hub repository.
 Use a public repository, or supply a Kubernetes image pull secret if private.
-If available, enable immutable release tags in the Docker Hub repository
+If available, enable immutable version tags (excluding `latest`) in the Docker Hub repository
 settings too; the workflow already refuses to publish over an existing tag and
 rejects ambiguous registry errors. For a local check run `cargo test --locked`;
 publishing the Git tag triggers the Docker build.
