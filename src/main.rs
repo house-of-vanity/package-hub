@@ -83,12 +83,22 @@ pub(crate) fn release_install_methods(
     if let Some((w, artifact)) = source
         .winget
         .as_ref()
-        .and_then(|w| winget::installer(w, r).map(|a| (w, a)))
+        .and_then(|w| w.for_release(r.prerelease))
+        .and_then(|w| winget::installer(&w, r).map(|a| (w, a)))
     {
         let url = format!("{}/winget", hub.cfg.public_base_url.trim_end_matches('/'));
         methods.push(config::InstallMethod {
             platform: "windows".into(),
-            label: "WinGet".into(),
+            label: if r.prerelease
+                && source
+                    .winget
+                    .as_ref()
+                    .is_some_and(|w| w.preview_identifier.is_some())
+            {
+                "WinGet (Preview)".into()
+            } else {
+                "WinGet".into()
+            },
             setup_lines: vec![format!(
                 "winget source add --name hexor-hub --arg {} --type Microsoft.Rest",
                 url
@@ -101,7 +111,11 @@ pub(crate) fn release_install_methods(
             format: Some(artifact.format.clone()),
             asset_pattern: Some(w.installer_pattern.clone()),
             include_prereleases: w.include_prereleases,
-            prerelease_only: false,
+            prerelease_only: r.prerelease
+                && source
+                    .winget
+                    .as_ref()
+                    .is_some_and(|w| w.preview_identifier.is_some()),
             components: vec![],
         });
     }
@@ -146,6 +160,7 @@ pub async fn public_releases(hub: &Hub) -> Vec<Release> {
         r.winget_identifier = source
             .winget
             .as_ref()
+            .and_then(|w| w.for_release(r.prerelease))
             .filter(|w| winget::installer(w, &r).is_some())
             .map(|w| w.identifier.clone());
         r.install_methods = release_install_methods(hub, &r, source);
@@ -338,8 +353,15 @@ mod tests {
     use crate::model::Artifact;
     #[tokio::test]
     async fn actual_http_catalog_and_winget_contract() {
+        http_catalog_contract(false).await;
+    }
+    #[tokio::test]
+    async fn actual_http_preview_channel_keeps_stable_isolated() {
+        http_catalog_contract(true).await;
+    }
+    async fn http_catalog_contract(allow_preview: bool) {
         let temp = tempfile::tempdir().unwrap();
-        let cfg:Config=serde_json::from_value(json!({
+        let mut cfg:Config=serde_json::from_value(json!({
             "public_base_url":"https://pkg.example","state_dir":temp.path(),"storage":{"base_url":"https://repo.example/raw","prefix":"package-hub"},
             "sources":[{"repository":"org/repo","asset_patterns":["^app\\.exe$"],
             "install_methods":[
@@ -349,6 +371,11 @@ mod tests {
             ],"winget":{"identifier":"Hexor.App","name":"Example App","publisher":"Hexor","license":"MIT","architecture":"x64","installer_type":"inno","installer_pattern":"^app\\.exe$"}}],
             "oidc":{"audience":"https://pkg.example"}
         })).unwrap();
+        if allow_preview {
+            let w = cfg.sources[0].winget.as_mut().unwrap();
+            w.preview_identifier = Some("Hexor.App.Preview".into());
+            w.product_code = Some("{stable-product}_is1".into());
+        }
         cfg.validate().unwrap();
         let db = Store::open(temp.path()).await.unwrap();
         let sha = "a".repeat(64);
@@ -444,9 +471,69 @@ mod tests {
             .find(|r| r["prerelease"] == true)
             .unwrap();
         let preview_methods = preview["install_methods"].as_array().unwrap();
-        assert_eq!(preview_methods.len(), 1);
         assert_eq!(preview_methods[0]["label"], "Preview feed");
-        assert!(preview["winget_identifier"].is_null());
+        if allow_preview {
+            assert_eq!(preview_methods.len(), 2);
+            assert_eq!(preview["winget_identifier"], "Hexor.App.Preview");
+            assert!(preview_methods.iter().any(|m|m["install_command"]=="winget install --id Hexor.App.Preview --source hexor-hub --exact --version 1.1.0-rc1"));
+            let preview_manifest: Value = client
+                .get(format!(
+                    "{base}/winget/packageManifests/Hexor.App.Preview?Version=1.1.0-rc1"
+                ))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(
+                preview_manifest["Data"]["Versions"][0]["PackageVersion"],
+                "1.1.0-rc1"
+            );
+            assert_eq!(
+                preview_manifest["Data"]["Versions"][0]["Installers"][0]["InstallerSha256"],
+                sha.to_uppercase()
+            );
+            assert!(
+                preview_manifest["Data"]["Versions"][0]["Installers"][0]["ProductCode"].is_null()
+            );
+            assert_eq!(
+                manifest["Data"]["Versions"][0]["Installers"][0]["ProductCode"],
+                "{stable-product}_is1"
+            );
+            let stable_no_rc = client
+                .get(format!(
+                    "{base}/winget/packageManifests/Hexor.App?Version=1.1.0-rc1"
+                ))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(stable_no_rc.status(), StatusCode::NOT_FOUND);
+            let preview_no_stable = client
+                .get(format!(
+                    "{base}/winget/packageManifests/Hexor.App.Preview?Version=1.0.0"
+                ))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(preview_no_stable.status(), StatusCode::NOT_FOUND);
+            let stable_all: Value = client
+                .get(format!("{base}/winget/packageManifests/Hexor.App"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(stable_all["Data"]["Versions"].as_array().unwrap().len(), 1);
+            let search:Value=client.post(format!("{base}/winget/manifestSearch")).header("Version","1.0.0")
+              .json(&json!({"Inclusions":[{"PackageMatchField":"PackageIdentifier","RequestMatch":{"KeyWord":"Hexor.App.Preview","MatchType":"CaseInsensitive"}}]}))
+              .send().await.unwrap().json().await.unwrap();
+            assert_eq!(search["Data"][0]["PackageIdentifier"], "Hexor.App.Preview");
+        } else {
+            assert_eq!(preview_methods.len(), 1);
+            assert!(preview["winget_identifier"].is_null());
+        }
         let methods = stable["install_methods"].as_array().unwrap();
         assert_eq!(methods.len(), 3);
         assert!(methods.iter().any(|m| m["install_command"] == "./app.exe"

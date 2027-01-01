@@ -544,7 +544,7 @@ impl Hub {
             winget_identifier: source
                 .winget
                 .as_ref()
-                .filter(|w| !prerelease || w.include_prereleases)
+                .and_then(|w| w.for_release(prerelease))
                 .map(|w| w.identifier.clone()),
         };
         if previous
