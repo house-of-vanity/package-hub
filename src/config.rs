@@ -254,6 +254,32 @@ pub struct Winget {
     pub scope: Option<String>,
     #[serde(default)]
     pub include_prereleases: bool,
+    /// Separate opt-in RC catalog identity; stable IDs retain existing behavior.
+    #[serde(default)]
+    pub preview_identifier: Option<String>,
+}
+impl Winget {
+    pub fn for_release(&self, prerelease: bool) -> Option<Self> {
+        if !prerelease {
+            return Some(self.clone());
+        }
+        if let Some(id) = &self.preview_identifier {
+            let mut preview = self.clone();
+            preview.identifier = id.clone();
+            preview.name = format!("{} (Preview)", self.name);
+            preview.short_description = Some(format!(
+                "Opt-in prerelease of {}. Installs the same application as the stable installer.",
+                self.name
+            ));
+            // Do not associate the stable installed product code with a preview
+            // package. The deliberately chosen Setup can still upgrade that app.
+            preview.product_code = None;
+            preview.include_prereleases = true;
+            preview.preview_identifier = None;
+            return Some(preview);
+        }
+        self.include_prereleases.then(|| self.clone())
+    }
 }
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -445,6 +471,22 @@ impl Config {
                     ids.insert(w.identifier.to_ascii_lowercase()),
                     "duplicate WinGet identifier"
                 );
+                if let Some(preview) = &w.preview_identifier {
+                    let segments: Vec<_> = preview.split('.').collect();
+                    ensure!(
+                        (2..=4).contains(&segments.len())
+                            && segments.iter().all(|p| safe_segment(p) && p.len() <= 32),
+                        "invalid WinGet preview identifier"
+                    );
+                    ensure!(
+                        !w.include_prereleases,
+                        "Separate preview identifier requires stable-only default"
+                    );
+                    ensure!(
+                        ids.insert(preview.to_ascii_lowercase()),
+                        "duplicate WinGet identifier"
+                    );
+                }
                 ensure!(
                     matches!(
                         w.architecture.as_str(),
@@ -567,5 +609,36 @@ mod tests {
             external.validate().unwrap();
             assert!(!external.sources.is_empty());
         }
+    }
+    #[test]
+    fn preview_identity_must_be_distinct_and_stable_default() {
+        let mut cfg: Config =
+            serde_json::from_str(include_str!("../examples/demo-config.json")).unwrap();
+        let w = cfg
+            .sources
+            .iter_mut()
+            .find(|s| s.repository == "buddy-kit/buddy")
+            .unwrap()
+            .winget
+            .as_mut()
+            .unwrap();
+        assert_eq!(w.for_release(false).unwrap().identifier, "Hexor.Buddy");
+        assert_eq!(
+            w.for_release(true).unwrap().identifier,
+            "Hexor.Buddy.Preview"
+        );
+        w.preview_identifier = Some(w.identifier.clone());
+        assert!(cfg.validate().is_err());
+        let w = cfg
+            .sources
+            .iter_mut()
+            .find(|s| s.repository == "buddy-kit/buddy")
+            .unwrap()
+            .winget
+            .as_mut()
+            .unwrap();
+        w.preview_identifier = Some("Hexor.Buddy.Preview".into());
+        w.include_prereleases = true;
+        assert!(cfg.validate().is_err());
     }
 }

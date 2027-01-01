@@ -80,10 +80,11 @@ async fn packages(hub: &Hub) -> BTreeMap<String, (Winget, Vec<Release>)> {
             .cfg
             .source(&release.repository)
             .and_then(|s| s.winget.as_ref())
+            .and_then(|w| w.for_release(release.prerelease))
         else {
             continue;
         };
-        if installer(w, &release).is_none() {
+        if installer(&w, &release).is_none() {
             continue;
         }
         items

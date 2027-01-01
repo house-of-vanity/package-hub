@@ -114,7 +114,7 @@ function setupBlock(method){const lines=Array.isArray(method.setup_lines)?method
  if(!lines.some(isSetupCode))return body;
  const d=node('details','setup-detail');d.append(node('summary','','One-time repository setup'),body);return d;}
 function installOption(method,setupOnly=false){const box=node('div','install-option');box.append(add(node('div','install-option-head'),node('strong','',method.label)));
- if(norm(method.label)==='winget'){
+ if(['winget','winget (preview)'].includes(norm(method.label))){
    const setup=sourceSetupFallback()||method,step=node('div','winget-step');step.append(node('span','setup-label','One-time setup · Run in Windows Terminal as Administrator'));const lines=Array.isArray(setup.setup_lines)?setup.setup_lines:[];if(lines.length)step.append(command(lines.join('\n')));box.append(step);
    if(!setupOnly&&text(method.install_command).trim())box.append(add(node('div','winget-step'),node('span','setup-label','Install package'),command(method.install_command)));
    return box;

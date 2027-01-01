@@ -252,6 +252,7 @@
       ],
       "winget": {
         "identifier": "Hexor.Buddy",
+        "preview_identifier": "Hexor.Buddy.Preview",
         "name": "Buddy",
         "publisher": "Buddy Kit",
         "license": "Demo only",

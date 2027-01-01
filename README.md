@@ -224,3 +224,15 @@ polling or uploads, and no actual installers. In PowerShell from the repository:
 
 Open http://127.0.0.1:8787. Production never sets PACKAGE_HUB_DEMO_CATALOG.
 The demo uses placeholder asset URLs and displays the demo status.
+
+### Opt-in Windows release candidates
+
+A source can configure a separate preview identifier inside its WinGet metadata
+(e.g. Hexor.Buddy.Preview). It must not also enable include_prereleases on the
+stable identifier. Only prereleases appear in the preview identifier; stable
+search and manifest responses are unchanged. Preview manifests deliberately omit
+the stable ProductCode to avoid associating the installed stable application
+with an RC package. The explicitly selected official installer can upgrade the
+same application in-place.
+
+Example: winget install --id Hexor.Buddy.Preview --source hexor-hub --exact --version 0.4.2-rc2
